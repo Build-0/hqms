@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today } from './shared'
@@ -112,7 +113,7 @@ export default function ChemOrders({ product, edit }) {
         </div>
       )}
 
-      {fs && (
+      {fs && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFs(null) }}>
           <div className="sheet">
             <h2>{fs.id ? '修改供應商' : '加供應商'}</h2>
@@ -128,9 +129,9 @@ export default function ChemOrders({ product, edit }) {
             {fs.id && <button className="btn danger sm-quiet" onClick={delSup}>刪除呢個供應商</button>}
             <button className="btn ghost" onClick={() => setFs(null)}>取消</button>
           </div>
-        </div>
+        </div>, document.body
       )}
-      {fo && (
+      {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>
           <div className="sheet">
             <h2>{fo.id ? '修改落單紀錄' : '記錄落單'}：{product.name_zh}</h2>
@@ -155,7 +156,7 @@ export default function ChemOrders({ product, edit }) {
             {fo.id && <button className="btn danger sm-quiet" onClick={delOrd}>刪除呢條紀錄</button>}
             <button className="btn ghost" onClick={() => setFo(null)}>取消</button>
           </div>
-        </div>
+        </div>, document.body
       )}
     </div>
   )

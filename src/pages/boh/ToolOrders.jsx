@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today } from './shared'
@@ -59,7 +60,7 @@ export default function ToolOrders({ tool, edit }) {
       ))}
       {ord.length > 5 && <button type="button" className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `睇晒全部 ${ord.length} 條`}</button>}
 
-      {fo && (
+      {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>
           <div className="sheet">
             <h2>{fo.id ? '修改採購紀錄' : '記錄落單'}：{tool.name}</h2>
@@ -84,7 +85,7 @@ export default function ToolOrders({ tool, edit }) {
             {fo.id && <button type="button" className="btn danger sm-quiet" onClick={del}>刪除呢條紀錄</button>}
             <button type="button" className="btn ghost" onClick={() => setFo(null)}>取消</button>
           </div>
-        </div>
+        </div>, document.body
       )}
     </div>
   )
