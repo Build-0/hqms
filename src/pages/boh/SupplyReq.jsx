@@ -76,7 +76,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   async function copyFrom(src) {
     if (!src) return
     const items = tpl.filter(t => t.sheet === src).sort((a, b) => a.sort_order - b.sort_order).filter(t => !tplRows.some(r => r.sid === t.supply_id))
-    if (!items.length) { toast('嗰張單冇清單可複製'); return }
+    if (!items.length) { toast('該單沒有可複製的清單'); return }
     try { await api.dbInsertMany('supply_req_tpl', items.map((t, i) => ({ sheet, supply_id: t.supply_id, sort_order: tplRows.length + i + 1, pack: t.pack, unit_label: t.unit_label, spec: t.spec }))); await loadTpl(); toast(`已複製 ${items.length} 項`) } catch (ex) { toast('複製失敗：' + ex.message) }
   }
 
@@ -86,7 +86,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
     try {
       const batch = newBatch()
       await api.dbInsertMany('supply_moves', chosen.map(r => ({ supply_id: r.sid, kind: 'out', qty: pieces(r), happened_on: today(), note: ['領用單', sheet, floor, r.pack > 1 ? `${num(qty[r.key])}${r.unit}×${r.pack}` : '', note.trim()].join(SEP), by_name: who || '', batch_id: batch })))
-      toast(`已提交，扣咗 ${chosen.length} 項庫存`)
+      toast(`已提交，已扣減 ${chosen.length} 項庫存`)
       setPrev(false); setQty({}); setExtra([]); setNote(''); loadSup()
     } catch (ex) { toast('提交失敗：' + ex.message) }
     setBusy(false)
@@ -134,15 +134,15 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           <div className="chips" style={{ marginBottom: 8 }}>
             {FLOORS.map(f => <button key={f} className={`chip ${floor === f ? 'on' : ''}`} onClick={() => setFloor(f)}>{f}</button>)}
           </div>
-          {!sheet && <div className="note">先揀配貨清單（歐舒丹／LINE FRIENDS／葡京人）</div>}
+          {!sheet && <div className="note">請先選擇配貨清單（歐舒丹／LINE FRIENDS／葡京人）</div>}
 
           {sheet && (
             <>
               <div className="bh-grp">{sheet} 配貨清單<span>{rows.length}</span></div>
-              {rows.length === 0 && <div className="note">{canEdit ? '呢張單未有清單，撳右上角「⚙ 編輯清單」，再撳右下角「＋」加入物品，或者複製其他清單' : '呢張單未有清單，請聯絡倉管'}</div>}
+              {rows.length === 0 && <div className="note">{canEdit ? '此單尚無清單，請按右上角「⚙ 編輯清單」，再按右下角「＋」加入物品，或複製其他清單' : '此單尚無清單，請聯絡倉管'}</div>}
               <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物品" value={rq} onChange={e => setRq(e.target.value)} /></div>
-              {rqt && shown.length === 0 && <div className="note">搵唔到「{rq.trim()}」，可以撳右下角「＋」加其他物品</div>}
-              {rqt && chosen.length > 0 && <p className="note" style={{ textAlign: 'left', margin: '2px 0' }}>已填 {chosen.length} 項（搜尋時未顯示嘅都會一齊提交）</p>}
+              {rqt && shown.length === 0 && <div className="note">找不到「{rq.trim()}」，可按右下角「＋」加入其他物品</div>}
+              {rqt && chosen.length > 0 && <p className="note" style={{ textAlign: 'left', margin: '2px 0' }}>已填 {chosen.length} 項（搜尋時未顯示的項目亦會一併提交）</p>}
               <div className="bh-batches" style={{ marginTop: 4 }}>
                 {shown.map(r => {
                   const s = byId[r.sid], q = num(qty[r.key]), after = num(s.stock) - pieces(r)
@@ -172,7 +172,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
               {!tplEdit && canSubmit && (
                 <>
                   <div className="f-row"><label>備註（可留空）</label><input value={note} onChange={e => setNote(e.target.value)} placeholder="例如：領用人、工號" /></div>
-                  {!floor && chosen.length > 0 && <p className="note" style={{ textAlign: 'left', color: 'var(--red)' }}>請先揀樓層</p>}
+                  {!floor && chosen.length > 0 && <p className="note" style={{ textAlign: 'left', color: 'var(--red)' }}>請先選擇樓層</p>}
                   <button className="btn" disabled={!chosen.length || !ready} onClick={() => setPrev(true)}>提交領用單{chosen.length ? `（${chosen.length} 項）` : ''}</button>
                 </>
               )}
@@ -184,7 +184,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
       {view === 'hist' && (
         <>
           {!hist && <div className="note">載入中…</div>}
-          {hist && batches.length === 0 && <div className="note">未有領用單記錄</div>}
+          {hist && batches.length === 0 && <div className="note">尚無領用單記錄</div>}
           <div className="bh-batches" style={{ marginTop: 4 }}>
             {batches.map(b => (
               <div key={b.id}>
@@ -216,7 +216,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
             <input className="search-inp" placeholder="🔍 搜尋物資" value={pq} onChange={e => setPq(e.target.value)} autoFocus />
             <div style={{ maxHeight: '50vh', overflow: 'auto', marginTop: 8 }}>
               {pickList.slice(0, 80).map(s => <button key={s.id} className="btn ghost" style={{ display: 'block', width: '100%', textAlign: 'left', margin: '0 0 6px' }} onClick={() => addPick(s)}>{s.name}<small style={{ color: 'var(--sub)' }}>　{s.category} · 庫存 {fmt(s.stock)}</small></button>)}
-              {pickList.length === 0 && <div className="note">搵唔到</div>}
+              {pickList.length === 0 && <div className="note">找不到</div>}
             </div>
             <button className="btn ghost" onClick={() => setPick(false)}>取消</button>
           </div>
@@ -227,7 +227,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
         <div className="modal" style={{ zIndex: 55 }} onClick={e => { if (e.target === e.currentTarget) setCfg(null) }}>
           <div className="sheet">
             <h2>{cfg.supply.name}</h2>
-            <p className="src-note">紙單上嘅單位同規格。例如「231pcs/箱」：單位填「箱」，每單位件數填 231。填數量時就係填幾多箱，系統自動扣 231 × 箱數。</p>
+            <p className="src-note">紙單上的單位與規格。例如「231pcs/箱」：單位填「箱」，每單位件數填 231。填寫數量時填箱數，系統會自動扣減 231 × 箱數。</p>
             <div className="bh-row2">
               <div className="f-row"><label>單位（箱／盒／捆…）</label><input value={cfg.unit} onChange={e => setCfg({ ...cfg, unit: e.target.value })} /></div>
               <div className="f-row"><label>每單位件數</label><input type="number" inputMode="numeric" value={cfg.pack} onChange={e => setCfg({ ...cfg, pack: e.target.value })} /></div>
@@ -242,7 +242,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
         <div className="modal" onClick={e => { if (e.target === e.currentTarget && !busy) setPrev(false) }}>
           <div className="sheet">
             <h2>確認領用單：{sheet}　{floor}</h2>
-            <p className="src-note">提交後會即時扣除庫存。如果填錯，倉管可以喺「領用記錄」整張撤銷。</p>
+            <p className="src-note">提交後會即時扣除庫存。如填寫錯誤，倉管可在「領用記錄」整張撤銷。</p>
             <div className="bh-batches">
               {chosen.map(r => {
                 const s = byId[r.sid], after = num(s.stock) - pieces(r)
@@ -250,7 +250,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
                   <div key={r.key} className="bh-b" style={{ alignItems: 'center', gap: 8 }}>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <b>{s.name}</b>
-                      <small style={{ display: 'block', color: after < 0 ? 'var(--red)' : 'var(--sub)' }}>{num(qty[r.key])} {r.unit}{r.pack > 1 ? ` × ${r.pack}` : ''}　庫存 {fmt(s.stock)} → {fmt(after)}{after < 0 ? '（庫存唔夠，會變負數）' : ''}</small>
+                      <small style={{ display: 'block', color: after < 0 ? 'var(--red)' : 'var(--sub)' }}>{num(qty[r.key])} {r.unit}{r.pack > 1 ? ` × ${r.pack}` : ''}　庫存 {fmt(s.stock)} → {fmt(after)}{after < 0 ? '（庫存不足，將變為負數）' : ''}</small>
                     </span>
                     <b style={{ color: '#c62828' }}>−{fmt(pieces(r))}</b>
                   </div>
@@ -263,7 +263,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
         </div>
       )}
       {view === 'form' && sheet && (canSubmit || tplEdit) && <button className="fab" aria-label={tplEdit ? '加入清單' : '加其他物品'} title={tplEdit ? '加入清單' : '加其他物品'} onClick={() => setPick(true)}>＋</button>}
-      {undo && <Confirm text="會撤銷整張領用單，所有項目嘅庫存會還原。" onConfirm={() => doUndo(undo)} onCancel={() => setUndo(null)} />}
+      {undo && <Confirm text="會撤銷整張領用單，所有項目的庫存會還原。" onConfirm={() => doUndo(undo)} onCancel={() => setUndo(null)} />}
     </>
   )
 }

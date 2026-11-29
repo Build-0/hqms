@@ -4,7 +4,7 @@ import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today } from './shared'
 
-// 清潔劑：供應商＋item code 清單，同每次落單紀錄（上次落單日期／數量／供應商／item code）
+// 清潔劑：供應商＋item code 清單，同每次下單紀錄（上次下單日期／數量／供應商／item code）
 const money = n => (n == null || n === '' ? '' : Number(n).toLocaleString())
 const dTxt = d => (d ? String(d).slice(0, 10).replace(/-/g, '/') : '—')
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('已複製 ' + t) } catch { toast('複製失敗，請手動抄：' + t) } }
@@ -14,14 +14,14 @@ export default function ChemOrders({ product, edit }) {
   const [sup, setSup] = useState(null)
   const [ord, setOrd] = useState(null)
   const [fs, setFs] = useState(null)     // 供應商表單
-  const [fo, setFo] = useState(null)     // 落單表單
+  const [fo, setFo] = useState(null)     // 下單表單
   const [all, setAll] = useState(false)
   const load = () => {
     api.dbSelect('product_suppliers', { eq: { product_id: pid }, order: 'sort_order' }).then(setSup).catch(() => setSup([]))
     api.dbSelect('product_orders', { eq: { product_id: pid }, order: 'order_date', asc: false }).then(setOrd).catch(() => setOrd([]))
   }
   useEffect(() => { setSup(null); setOrd(null); setAll(false); load() }, [pid])
-  if (!sup || !ord) return <div className="bh-batches"><div className="bh-bt">🛒 供應商／落單</div><p className="src-note">載入中…</p></div>
+  if (!sup || !ord) return <div className="bh-batches"><div className="bh-bt">🛒 供應商／下單</div><p className="src-note">載入中…</p></div>
 
   const last = [...ord].sort((a, b) => String(b.order_date).localeCompare(String(a.order_date)) || String(b.created_at).localeCompare(String(a.created_at)))[0]
   const lastTxt = last ? `${dTxt(last.order_date)} ｜ ${last.qty != null ? money(last.qty) + (last.unit ? ' ' + last.unit : '') : '—'} ｜ ${last.supplier || '未記供應商'}${last.item_code ? ' ｜ ' + last.item_code : ''}${last.po_no ? ' ｜ ' + last.po_no : ''}` : null
@@ -36,20 +36,20 @@ export default function ChemOrders({ product, edit }) {
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function delSup() {
-    if (!window.confirm('刪除呢個供應商？（已記低嘅落單紀錄唔受影響）')) return
+    if (!window.confirm('刪除此供應商？（已記錄的下單紀錄不受影響）')) return
     try { await api.dbDelete('product_suppliers', fs.id); toast('已刪除'); setFs(null); load() } catch (ex) { toast(ex.message) }
   }
   async function saveOrd() {
-    if (!fo.order_date) return toast('請填落單日期')
+    if (!fo.order_date) return toast('請填下單日期')
     const row = { product_id: pid, order_date: fo.order_date, qty: fo.qty === '' ? null : Number(fo.qty), unit: fo.unit.trim(), supplier: fo.supplier.trim(), item_code: fo.item_code.trim(), po_no: fo.po_no.trim(), delivery_date: fo.delivery_date || null, description: fo.description.trim(), price: fo.price === '' ? null : Number(fo.price), notes: fo.notes.trim() }
-    if ((row.qty != null && Number.isNaN(row.qty)) || (row.price != null && Number.isNaN(row.price))) return toast('數量同單價要係數字')
+    if ((row.qty != null && Number.isNaN(row.qty)) || (row.price != null && Number.isNaN(row.price))) return toast('數量與單價必須是數字')
     try {
       if (fo.id) await api.dbUpdate('product_orders', fo.id, row); else await api.dbInsert('product_orders', row)
       toast('已儲存'); setFo(null); load()
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function delOrd() {
-    if (!window.confirm('刪除呢條落單紀錄？')) return
+    if (!window.confirm('刪除此下單紀錄？')) return
     try { await api.dbDelete('product_orders', fo.id); toast('已刪除'); setFo(null); load() } catch (ex) { toast(ex.message) }
   }
   const newOrd = () => {
@@ -65,9 +65,9 @@ export default function ChemOrders({ product, edit }) {
   const kv = (k, v) => <div className="co-kv"><span>{k}</span><b>{v || '—'}</b></div>
   return (
     <div className="co-box">
-      <div className="co-hd">🛒 供應商／落單</div>
+      <div className="co-hd">🛒 供應商／下單</div>
       <div className={'co-last' + (last ? '' : ' none')}>
-        <div className="co-sec">上次落單</div>
+        <div className="co-sec">上次下單</div>
         {last ? (
           <div className="co-grid">
             {kv('日期', dTxt(last.order_date))}
@@ -75,48 +75,48 @@ export default function ChemOrders({ product, edit }) {
             {kv('供應商', last.supplier || '未記供應商')}
             {kv('Item code', last.item_code)}
             {last.po_no ? kv('PO', last.po_no) : null}
-            {last.delivery_date ? kv('返貨日期', dTxt(last.delivery_date)) : null}
+            {last.delivery_date ? kv('到貨日期', dTxt(last.delivery_date)) : null}
             {last.description ? kv('描述', last.description) : null}
           </div>
-        ) : <div className="co-empty">未有落單紀錄</div>}
+        ) : <div className="co-empty">尚無下單紀錄</div>}
       </div>
 
       <div className="co-sec">供應商／item code</div>
-      {sup.length === 0 && <div className="co-empty">未有供應商</div>}
+      {sup.length === 0 && <div className="co-empty">尚無供應商</div>}
       {sup.map(s => (
         <div key={s.id} className="co-row">
           <div className="co-main">
             <b>{s.supplier}</b>
             <small>{[s.unit, s.price != null ? 'HKD ' + money(s.price) : '', s.notes].filter(Boolean).join(' · ') || ' '}</small>
           </div>
-          {s.item_code ? <button className="co-code" onClick={() => copy(s.item_code)} title="撳一下複製">{s.item_code}<i>複製</i></button> : <span className="co-nocode">未填 code</span>}
+          {s.item_code ? <button className="co-code" onClick={() => copy(s.item_code)} title="點按複製">{s.item_code}<i>複製</i></button> : <span className="co-nocode">未填編號</span>}
           {edit && <button className="co-edit" onClick={() => setFs({ ...s, price: s.price ?? '' })} aria-label="修改">✎</button>}
         </div>
       ))}
 
-      {ord.length > 0 && <div className="co-sec">落單紀錄（{ord.length}）</div>}
+      {ord.length > 0 && <div className="co-sec">下單紀錄（{ord.length}）</div>}
       {shown.map(o => (
         <div key={o.id} className="co-row">
           <div className="co-date">{dTxt(o.order_date)}</div>
           <div className="co-main">
             <b>{o.qty != null ? money(o.qty) + (o.unit ? ' ' + o.unit : '') : '—'} · {o.supplier || '未記供應商'}</b>
-            <small>{[o.item_code, o.po_no, o.delivery_date ? '返貨 ' + dTxt(o.delivery_date) : '', o.description, o.price != null ? 'HKD ' + money(o.price) : '', o.notes].filter(Boolean).join(' · ') || ' '}</small>
+            <small>{[o.item_code, o.po_no, o.delivery_date ? '到貨 ' + dTxt(o.delivery_date) : '', o.description, o.price != null ? 'HKD ' + money(o.price) : '', o.notes].filter(Boolean).join(' · ') || ' '}</small>
           </div>
           {edit && <button className="co-edit" onClick={() => setFo({ ...o, qty: o.qty ?? '', price: o.price ?? '', delivery_date: o.delivery_date || '', description: o.description || '' })} aria-label="修改">✎</button>}
         </div>
       ))}
-      {ord.length > 5 && <button className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `睇晒全部 ${ord.length} 條`}</button>}
+      {ord.length > 5 && <button className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${ord.length} 條`}</button>}
       {edit && (
         <div className="co-acts">
           <button className="co-btn" onClick={() => setFs({ id: null, supplier: '', item_code: '', unit: '', price: '', notes: '' })}>＋ 供應商／code</button>
-          <button className="co-btn pri" onClick={newOrd}>＋ 記錄落單</button>
+          <button className="co-btn pri" onClick={newOrd}>＋ 記錄下單</button>
         </div>
       )}
 
       {fs && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFs(null) }}>
           <div className="sheet">
-            <h2>{fs.id ? '修改供應商' : '加供應商'}</h2>
+            <h2>{fs.id ? '修改供應商' : '新增供應商'}</h2>
             <div className="f-row"><label>供應商 *</label><input list="co-sup" value={fs.supplier} onChange={e => setFs({ ...fs, supplier: e.target.value })} placeholder="例：Ecolab / 藝康有限公司" autoFocus />
               <datalist id="co-sup">{[...new Set([...sup.map(x => x.supplier), ...ord.map(x => x.supplier)].filter(Boolean))].map(x => <option key={x} value={x} />)}</datalist></div>
             <div className="f-row"><label>Item code</label><input value={fs.item_code} onChange={e => setFs({ ...fs, item_code: e.target.value })} placeholder="例：5010200193" /></div>
@@ -126,7 +126,7 @@ export default function ChemOrders({ product, edit }) {
             </div>
             <div className="f-row"><label>備註</label><input value={fs.notes} onChange={e => setFs({ ...fs, notes: e.target.value })} placeholder="例：2 x 2 公升裝／聯絡人" /></div>
             <button className="btn" onClick={saveSup}>儲存</button>
-            {fs.id && <button className="btn danger sm-quiet" onClick={delSup}>刪除呢個供應商</button>}
+            {fs.id && <button className="btn danger sm-quiet" onClick={delSup}>刪除此供應商</button>}
             <button className="btn ghost" onClick={() => setFs(null)}>取消</button>
           </div>
         </div>, document.body
@@ -134,12 +134,12 @@ export default function ChemOrders({ product, edit }) {
       {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>
           <div className="sheet">
-            <h2>{fo.id ? '修改落單紀錄' : '記錄落單'}：{product.name_zh}</h2>
+            <h2>{fo.id ? '修改下單紀錄' : '記錄下單'}：{product.name_zh}</h2>
             <div className="bh-row2">
-              <div className="f-row"><label>落單日期 *</label><input type="date" value={fo.order_date} onChange={e => setFo({ ...fo, order_date: e.target.value })} /></div>
+              <div className="f-row"><label>下單日期 *</label><input type="date" value={fo.order_date} onChange={e => setFo({ ...fo, order_date: e.target.value })} /></div>
               <div className="f-row"><label>數量</label><input inputMode="decimal" value={fo.qty} onChange={e => setFo({ ...fo, qty: e.target.value })} autoFocus /></div>
             </div>
-            <div className="f-row"><label>供應商</label><input list="co-sup2" value={fo.supplier} onChange={e => pickSup(e.target.value)} placeholder="揀或者自己打" />
+            <div className="f-row"><label>供應商</label><input list="co-sup2" value={fo.supplier} onChange={e => pickSup(e.target.value)} placeholder="選擇或自行輸入" />
               <datalist id="co-sup2">{[...new Set([...sup.map(x => x.supplier), ...ord.map(x => x.supplier)].filter(Boolean))].map(x => <option key={x} value={x} />)}</datalist></div>
             <div className="bh-row2">
               <div className="f-row"><label>Item code</label><input value={fo.item_code} onChange={e => setFo({ ...fo, item_code: e.target.value })} /></div>
@@ -149,11 +149,11 @@ export default function ChemOrders({ product, edit }) {
               <div className="f-row"><label>PO 編號</label><input value={fo.po_no} onChange={e => setFo({ ...fo, po_no: e.target.value })} placeholder="例：PO25012997" /></div>
               <div className="f-row"><label>單價（HKD）</label><input inputMode="decimal" value={fo.price} onChange={e => setFo({ ...fo, price: e.target.value })} /></div>
             </div>
-            <div className="f-row"><label>返貨日期</label><input type="date" value={fo.delivery_date} onChange={e => setFo({ ...fo, delivery_date: e.target.value })} /></div>
+            <div className="f-row"><label>到貨日期</label><input type="date" value={fo.delivery_date} onChange={e => setFo({ ...fo, delivery_date: e.target.value })} /></div>
             <div className="f-row"><label>描述</label><input value={fo.description} onChange={e => setFo({ ...fo, description: e.target.value })} placeholder="貨品描述" /></div>
             <div className="f-row"><label>備註</label><input value={fo.notes} onChange={e => setFo({ ...fo, notes: e.target.value })} /></div>
             <button className="btn" onClick={saveOrd}>儲存</button>
-            {fo.id && <button className="btn danger sm-quiet" onClick={delOrd}>刪除呢條紀錄</button>}
+            {fo.id && <button className="btn danger sm-quiet" onClick={delOrd}>刪除此紀錄</button>}
             <button className="btn ghost" onClick={() => setFo(null)}>取消</button>
           </div>
         </div>, document.body

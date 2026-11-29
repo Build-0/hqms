@@ -7,7 +7,7 @@ import { todayStr } from '../lib/dates'
 import { SUP_FLOORS } from '../lib/accounts'
 import { SOFA_ROOMS, SOFA_FLOORS, SOFA_TYPE } from '../data/sofaRooms'
 
-// 大床梳化檢查總表：每間房一個格仔，顏色 = 缺陷嚴重度／已修復／已確認無問題／未檢查
+// 大床沙發檢查總表：每間房一個格仔，顏色 = 缺陷嚴重度／已修復／已確認無問題／未檢查
 const ST = {
   high: { t: '嚴重', c: '#fff', bg: '#d32f2f' },
   medium: { t: '中度', c: '#fff', bg: '#f57c00' },
@@ -121,7 +121,7 @@ export default function Sofa({ list, session, onList }) {
       {cur && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setSel(null) }}>
           <div className="sheet">
-            <h2>{cur.room} 房{cur.suite ? '（套房）' : ''} · 大床梳化</h2>
+            <h2>{cur.room} 房{cur.suite ? '（套房）' : ''} · 大床沙發</h2>
             <p><span className="badge" style={{ background: ST[cur.k].bg, color: ST[cur.k].c, border: cur.k === 'none' ? '1px dashed #9aa6b1' : 'none', fontSize: 14, padding: '4px 12px' }}>{ST[cur.k].t}</span></p>
             {cur.ds.map(d => (
               <div className="kv" key={d.id}>
@@ -141,7 +141,7 @@ export default function Sofa({ list, session, onList }) {
       )}
 
       {report && (
-        <ReportModal title={rmode === 'sheet' ? '大床梳化檢查表' : '大床梳化檢查總表'} sub={todayStr()} onClose={() => setReport(false)}>
+        <ReportModal title={rmode === 'sheet' ? '大床沙發檢查表' : '大床沙發檢查總表'} sub={todayStr()} onClose={() => setReport(false)}>
           <div className="chips rpt-noprint">
             <button className={`chip ${rmode === 'sheet' ? 'on' : ''}`} onClick={() => setRmode('sheet')}>檢查表（每層一張 A4，打勾）</button>
             <button className={`chip ${rmode === 'summary' ? 'on' : ''}`} onClick={() => setRmode('summary')}>狀態總表</button>
@@ -151,7 +151,7 @@ export default function Sofa({ list, session, onList }) {
             return (
               <div className="sf-page" key={f}>
                 <div className="sf-ph">
-                  <b>大床梳化檢查表 · {f} 樓</b>
+                  <b>大床沙發檢查表 · {f} 樓</b>
                   <span>共 {fr.length} 間　已列印日期 {todayStr()}</span>
                 </div>
                 <div className="sf-sign">檢查人：＿＿＿＿＿＿＿＿　檢查日期：＿＿＿＿＿＿＿＿　主管簽名：＿＿＿＿＿＿＿＿</div>

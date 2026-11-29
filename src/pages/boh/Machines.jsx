@@ -212,9 +212,9 @@ export default function Machines({ kind, d, edit, reload, reg }) {
               </div>
             )}
             <div className="fd-std"><div className="fd-std-h" style={{ color: 'var(--ink)' }}>保養記錄（{mOf(cur.id).length}）</div>
-              {mOf(cur.id).length === 0 && <div className="fd-std-none">未有記錄</div>}
+              {mOf(cur.id).length === 0 && <div className="fd-std-none">尚無記錄</div>}
               {mOf(cur.id).map(r => (
-                <div key={r.id} className="bh-maint"><span className="bh-md">{r.service_date}</span><span style={{ flex: 1 }}>{r.description}</span>{isVac && <button type="button" className={'bh-kind' + (r.kind === 'move' ? '' : ' rep')} disabled={!edit} title={edit ? '撳一下切換「維修／調動」' : ''} onClick={() => flipKind(r)}>{r.kind === 'move' ? '調動' : '維修'}</button>}{edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => delMaint(r)}>✕</button>}</div>
+                <div key={r.id} className="bh-maint"><span className="bh-md">{r.service_date}</span><span style={{ flex: 1 }}>{r.description}</span>{isVac && <button type="button" className={'bh-kind' + (r.kind === 'move' ? '' : ' rep')} disabled={!edit} title={edit ? '點按切換「維修／調動」' : ''} onClick={() => flipKind(r)}>{r.kind === 'move' ? '調動' : '維修'}</button>}{edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => delMaint(r)}>✕</button>}</div>
               ))}
               {edit && (
                 <div style={{ marginTop: 10 }}>
@@ -259,7 +259,7 @@ export default function Machines({ kind, d, edit, reload, reg }) {
             </div>
             <div className="f-row"><label>備註</label><input value={form.notes || ''} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
             {!isVac && (
-              <div className="f-row"><label>配件（剔＝有，冇剔＝缺）</label>
+              <div className="f-row"><label>配件（勾選＝有，未勾選＝缺）</label>
                 {(form.accessories || []).map((a, i) => {
                   const std = tmplOf(form.type).includes(a.name)
                   return (
@@ -272,7 +272,7 @@ export default function Machines({ kind, d, edit, reload, reg }) {
                   )
                 })}
                 <button className="linky" onClick={() => setForm({ ...form, accessories: [...(form.accessories || []), { name: '', ok: true }] })}>＋ 新增其他配件</button>
-                <p className="src-note" style={{ margin: '4px 0 0' }}>新增嘅配件儲存後會自動加入「{form.type}」嘅標準清單，之後每台{form.type}都會列出嚟打剔。</p>
+                <p className="src-note" style={{ margin: '4px 0 0' }}>新增的配件儲存後會自動加入「{form.type}」的標準清單，之後每台{form.type}都會列出供勾選。</p>
               </div>
             )}
             <ImageField value={form.image} onChange={v => setForm({ ...form, image: v })} fallback={C.icon} />

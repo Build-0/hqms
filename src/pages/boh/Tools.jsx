@@ -119,7 +119,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
               <button className="bn-entry" onClick={() => setBinView(g.c)}>
                 <span className="bn-entry-ico">{DIST_ICO[g.c]}</span>
                 <span className="bn-entry-t"><b>{g.c} 合共 {u + s + o}</b><small>使用中 {u} ・ 倉 {s} ・ 停 {o}　｜　{g.items.length} 款</small></span>
-                <span className="bn-entry-go">睇分佈 ›</span>
+                <span className="bn-entry-go">查看分佈 ›</span>
               </button>
             )
           })() : <div className="sq-grid sq-eq">
@@ -158,7 +158,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
               <div className="f-row"><label>在用</label><input type="number" inputMode="numeric" value={form.in_use} disabled={DIST.includes(form.category)} onChange={e => setForm({ ...form, in_use: e.target.value })} /></div>
               <div className="f-row"><label>最低庫存</label><input type="number" inputMode="numeric" value={form.min_stock} onChange={e => setForm({ ...form, min_stock: e.target.value })} /></div>
             </div>
-            {DIST.includes(form.category) && <p className="note" style={{ textAlign: 'left', margin: '0 0 8px' }}>庫存可以直接改（記入「倉庫（庫存）」）；在用由「{form.category}分佈」嘅使用中位置統計。</p>}
+            {DIST.includes(form.category) && <p className="note" style={{ textAlign: 'left', margin: '0 0 8px' }}>庫存可直接修改（記入「倉庫（庫存）」）；在用由「{form.category}分佈」的使用中位置統計。</p>}
             <div className="f-row"><label>狀態</label>
               <select className="df-sel" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option>啟用</option><option>停用</option></select>
             </div>

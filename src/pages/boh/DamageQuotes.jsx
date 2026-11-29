@@ -42,7 +42,7 @@ export default function DamageQuotes({ edit, who }) {
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function del() {
-    if (!window.confirm('刪除呢條報價記錄？')) return
+    if (!window.confirm('刪除此報價記錄？')) return
     try { await api.dbDelete('damage_quotes', sheet.id); toast('已刪除'); setSheet(null); load() } catch (ex) { toast(ex.message) }
   }
   const blank = () => ({ id: null, grp: grp || '', hotel: htl || '', name: '', dept: '', price: '', cur: 'MOP', quote_date: todayStr(), notes: '', photos: [] })
@@ -55,7 +55,7 @@ export default function DamageQuotes({ edit, who }) {
   return (
     <>
       <ToolBar label={`固定資產破損報價 · ${items.length} 項`}><ExportBtn onClick={() => setReport(true)} /></ToolBar>
-      <p className="src-note" style={{ margin: '0 4px 8px', lineHeight: 1.6 }}>客人打爛鏡、電視等固定資產時，其他部門報嘅價，作為參考。</p>
+      <p className="src-note" style={{ margin: '0 4px 8px', lineHeight: 1.6 }}>客人損壞鏡子、電視等固定資產時，其他部門的報價，供參考。</p>
       <div className="fstk">
         <input className="search-inp" placeholder="搜尋資產／部門／備註" value={q} onChange={e => setQ(e.target.value)} />
       </div>
@@ -64,7 +64,7 @@ export default function DamageQuotes({ edit, who }) {
         <div className="f-row"><label>分類</label><select value={grp} onChange={e => setGrp(e.target.value)}><option value="">全部（{items.length}）</option>{grps.map(g => <option key={g} value={g}>{g}（{items.filter(i => i.grp === g).length}）</option>)}</select></div>
       </div></div>
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
-      {list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{items.length ? '冇符合嘅記錄。' : '暫時未有記錄。'}{edit && !items.length ? '撳右下角「＋」新增。' : ''}</p>}
+      {list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{items.length ? '沒有符合的記錄。' : '暫時沒有記錄。'}{edit && !items.length ? '按右下角「＋」新增。' : ''}</p>}
       <div className="pa-grid pa-grid-an">
         {list.map(i => (
           <div className="pa-sq pa-an" key={i.id} role="button" tabIndex={0} onClick={() => edit && setSheet({ ...i, price: i.price ?? '', cur: i.cur || 'MOP', dept: i.dept || '', grp: i.grp || '', notes: i.notes || '', quote_date: i.quote_date || '', hotel: i.hotel || '', photos: i.photos || [] })} style={edit ? undefined : { cursor: 'default' }}>

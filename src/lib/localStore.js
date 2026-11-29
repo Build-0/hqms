@@ -243,7 +243,7 @@ export function deleteFinding(id) {
 }
 
 // ── defects（房間缺陷登記）──
-const DEFAULT_DEFECT_TYPES = ['1.全身鏡氧化', '2.屏風裂', '3.牆紙發霉', '4.霉味無法去除', '5.大床梳化甩皮', '6.地毯污漬無法去除', '7.床頭板爛', '8.三樓磁磚黑漬無法去除', '9.電視刮花', '10.其他']
+const DEFAULT_DEFECT_TYPES = ['1.全身鏡氧化', '2.屏風裂', '3.牆紙發霉', '4.霉味無法去除', '5.大床沙發脫皮', '6.地毯污漬無法去除', '7.床頭板爛', '8.三樓磁磚黑漬無法去除', '9.電視刮花', '10.其他']
 export function listDefects() { return get('hqms_defects', []).slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')) }
 export function addDefect(row) {
   const r = { id: Date.now(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), fixed_date: null, ...row }

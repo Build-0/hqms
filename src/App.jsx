@@ -256,7 +256,7 @@ export default function App() {
                   </button>
                   <button className="st2-row st2-act" onClick={() => { setSettings(false); setUsageOpen(true) }}>
                     <span className="st2-ico">📊</span>
-                    <span className="st2-lab">使用記錄<small>邊個幾時用、用幾耐、邊個從未用過</small></span><span className="st2-go">›</span>
+                    <span className="st2-lab">使用記錄<small>誰在何時使用、使用多久、誰從未使用過</small></span><span className="st2-go">›</span>
                   </button>
                 </div>
               </>

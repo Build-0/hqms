@@ -70,7 +70,7 @@ export default function HskpInfo({ session }) {
   }
   const addRow = () => {
     const r = rowOf()
-    if (!r) { toast('先點一下想喺邊行之後加'); return }
+    if (!r) { toast('請先點選要在哪一行之後新增'); return }
     const c = r.cloneNode(true)
     c.querySelectorAll('[data-zh]').forEach(e => { e.dataset.zh = ''; e.dataset.en = ''; e.textContent = '' })
     c.querySelectorAll('td,th,li').forEach(e => { if (!e.querySelector('[data-zh]') && !e.hasAttribute('data-zh')) e.textContent = '' })
@@ -83,8 +83,8 @@ export default function HskpInfo({ session }) {
   }
   const delRow = () => {
     const r = rowOf()
-    if (!r) { toast('先點一下想刪嗰行'); return }
-    if (r.parentElement.tagName === 'THEAD') { toast('表頭唔可以刪'); return }
+    if (!r) { toast('請先點選要刪除的行'); return }
+    if (r.parentElement.tagName === 'THEAD') { toast('表頭不可刪除'); return }
     if (!window.confirm('刪除呢一行？')) return
     r.remove(); focus.current = null
   }
@@ -106,7 +106,7 @@ export default function HskpInfo({ session }) {
   }
   function cancel() { setEdit(false); setRk(x => x + 1) }
   async function reset() {
-    if (!window.confirm('還原呢一頁做最初版本？你改過嘅內容會被取代。')) return
+    if (!window.confirm('將此頁還原為最初版本？您修改過的內容會被取代。')) return
     setBusy(true)
     try {
       await api.hskpReset(tab)
@@ -136,7 +136,7 @@ export default function HskpInfo({ session }) {
         <div className="hk-edbar">
           <div className="hk-edhint">✏️ 編輯中（{en ? '英文版' : '中文版'}）：直接點字就改。要改另一種語言，先到右上角設定轉語言再編輯。</div>
           <div className="hk-edbtns">
-            <button className="btn sm" onClick={addRow}>＋ 喺所選行後加一行</button>
+            <button className="btn sm" onClick={addRow}>＋ 在所選行後新增一行</button>
             <button className="btn sm" onClick={delRow}>－ 刪所選行</button>
             {ov[tab] != null && <button className="btn sm" disabled={busy} onClick={reset}>↩ 還原最初版</button>}
             <span style={{ flex: 1 }} />
@@ -161,7 +161,7 @@ export default function HskpInfo({ session }) {
                 <div className="hk-channel-name">{en ? c.en : c.zh}</div>
               </div>
             ))}
-            {!list.length && <div className="note">{en ? 'No match' : '搵唔到相符頻道'}</div>}
+            {!list.length && <div className="note">{en ? 'No match' : '找不到相符頻道'}</div>}
           </div>
         </div>
       ) : (

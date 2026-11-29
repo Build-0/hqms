@@ -123,7 +123,7 @@ export default function Uniform({ edit, init }) {
   }
   const reportData = () => ({
     filterText: [cat, f.low ? '存量低' : ''].filter(Boolean).join('、'),
-    cols: ['分類', '品項', '現有', '初次入貨', '一層基數', '全酒店基數', '最低存量', '位置', '備註'],
+    cols: ['分類', '品項', '現有', '初次進貨', '一層基數', '全酒店基數', '最低存量', '位置', '備註'],
     groups: groups.map(g => ({ name: g.g, rows: g.items.map(i => ({ cells: [i.grp || '—', nm(i), i.qty, i.init_qty ?? '—', i.base_floor ?? '—', i.base_floor ? i.base_floor * scopeOf(i).n : '—', i.min_qty || '—', i.location || '—', i.notes || '—'], cls: low(i) ? { 2: 'rpt-red' } : undefined })) })),
   })
 
@@ -141,7 +141,7 @@ export default function Uniform({ edit, init }) {
         </div>
       </div>
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
-      {list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{all.length ? '冇符合嘅品項。' : '暫時未有品項。'}{edit && !all.length ? '撳右下角「＋」新增。' : ''}</p>}
+      {list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{all.length ? '沒有符合的品項。' : '暫時沒有品項。'}{edit && !all.length ? '按右下角「＋」新增。' : ''}</p>}
       {renderWith(gs => gs.map(g => (
         <div key={g.g}>
           {hasGroups && <div className="bh-grp">{g.g}<span>{g.items.length}</span></div>}
@@ -154,7 +154,7 @@ export default function Uniform({ edit, init }) {
                   <span className={'st-qty' + (low(i) ? ' low' : '')}>{i.qty}<small> 件{i.min_qty ? ` ／ 最低 ${i.min_qty}` : ''}</small></span>
                   {i.base_floor ? <span className="pa-sq-area">{baseTxt(i)}</span> : null}
                   {(i.attachments || []).length > 0 && <span className="pa-sq-area">📎 {i.attachments.length} 個附件</span>}
-                  {i.init_qty != null && <span className="pa-sq-area">初次入貨 {i.init_qty}</span>}
+                  {i.init_qty != null && <span className="pa-sq-area">初次進貨 {i.init_qty}</span>}
                   {i.notes && <span className="pa-sq-area">{i.notes}</span>}
                 </span>
                 {edit && (
@@ -180,16 +180,16 @@ export default function Uniform({ edit, init }) {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <div className="f-row" style={{ flex: '1 1 40%' }}><label>尺碼／規格</label><input value={sheet.size} onChange={e => setSheet({ ...sheet, size: e.target.value })} placeholder="S／M／L／大床" /></div>
               <div className="f-row" style={{ flex: '1 1 40%' }}><label>現有數量</label><input inputMode="numeric" value={sheet.qty} onChange={e => setSheet({ ...sheet, qty: e.target.value })} /></div>
-              <div className="f-row" style={{ flex: '1 1 40%' }}><label>初次入貨數量</label><input inputMode="numeric" value={sheet.init_qty ?? ''} onChange={e => setSheet({ ...sheet, init_qty: e.target.value })} /></div>
+              <div className="f-row" style={{ flex: '1 1 40%' }}><label>初次進貨數量</label><input inputMode="numeric" value={sheet.init_qty ?? ''} onChange={e => setSheet({ ...sheet, init_qty: e.target.value })} /></div>
               <div className="f-row" style={{ flex: '1 1 40%' }}><label>一層基數{sheet.base_floor ? `（${scopeOf(sheet).txt} = ${(Number(sheet.base_floor) * scopeOf(sheet).n).toLocaleString()}）` : ''}</label><input inputMode="numeric" value={sheet.base_floor ?? ''} onChange={e => setSheet({ ...sheet, base_floor: e.target.value })} /></div>
-              <div className="f-row" style={{ flex: '1 1 40%' }}><label>適用樓層（冇填＝全部 10 層）</label><input value={sheet.base_scope ?? ''} onChange={e => setSheet({ ...sheet, base_scope: e.target.value })} placeholder="例：3　或　4-10" /></div>
+              <div className="f-row" style={{ flex: '1 1 40%' }}><label>適用樓層（留空＝全部 10 層）</label><input value={sheet.base_scope ?? ''} onChange={e => setSheet({ ...sheet, base_scope: e.target.value })} placeholder="例：3　或　4-10" /></div>
               <div className="f-row" style={{ flex: '1 1 40%' }}><label>最低存量</label><input inputMode="numeric" value={sheet.min_qty} onChange={e => setSheet({ ...sheet, min_qty: e.target.value })} /></div>
             </div>
             <div className="f-row"><label>存放位置</label><input value={sheet.location} onChange={e => setSheet({ ...sheet, location: e.target.value })} /></div>
             <div className="f-row"><label>備註</label><input value={sheet.notes} onChange={e => setSheet({ ...sheet, notes: e.target.value })} /></div>
             <div className="f-row"><label>附件（舊資料、單據、相片、PDF／Excel 都得）</label>
               <AttList list={sheet.attachments || []} onDel={k => setSheet(p => ({ ...p, attachments: p.attachments.filter((_, n) => n !== k) }))} />
-              <label className="btn ghost sm-quiet" style={{ display: 'inline-block', cursor: 'pointer', textAlign: 'center' }}>{upBusy ? '上傳緊…' : '＋ 加附件'}<input type="file" multiple hidden disabled={upBusy} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) addFiles(fl) }} /></label>
+              <label className="btn ghost sm-quiet" style={{ display: 'inline-block', cursor: 'pointer', textAlign: 'center' }}>{upBusy ? '上傳中…' : '＋ 加附件'}<input type="file" multiple hidden disabled={upBusy} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) addFiles(fl) }} /></label>
             </div>
             {sheet.id && <button className="btn danger sm-quiet" onClick={del}>刪除這項</button>}
           </div>
@@ -199,8 +199,8 @@ export default function Uniform({ edit, init }) {
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setView(null) }}>
           <div className="sheet">
             <div className="sheet-hd"><h2>{nm(view)}</h2><span className="sheet-hd-acts"><button className="mini" onClick={() => setView(null)}>關閉</button></span></div>
-            <p className="src-note">現有 {view.qty} 件{view.init_qty != null ? ` · 初次入貨 ${view.init_qty}` : ''}{view.min_qty ? ` · 最低 ${view.min_qty}` : ''}{view.location ? ` · ${view.location}` : ''}{view.notes ? ` · ${view.notes}` : ''}</p>
-            {(view.attachments || []).length ? <AttList list={view.attachments} /> : <p className="src-note">未有附件。</p>}
+            <p className="src-note">現有 {view.qty} 件{view.init_qty != null ? ` · 初次進貨 ${view.init_qty}` : ''}{view.min_qty ? ` · 最低 ${view.min_qty}` : ''}{view.location ? ` · ${view.location}` : ''}{view.notes ? ` · ${view.notes}` : ''}</p>
+            {(view.attachments || []).length ? <AttList list={view.attachments} /> : <p className="src-note">尚無附件。</p>}
           </div>
         </div>
       )}

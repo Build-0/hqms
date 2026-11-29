@@ -12,14 +12,14 @@ import Confirm from '../components/Confirm'
 // 深度清潔記錄：先揀樓層（每層一張卡），再揀大清項目，最後睇每間房嘅完成日期（可按年份分開）
 // 資料由各份 Excel 記錄表匯入。mode：grid ＝ 客房（每層 82 間）；list ＝ 只有部分房／區域有記錄
 // only(f)：該樓層有幾多間房屬於這個項目（3 樓 38–82 號房冇地毯；3 樓唔打蠟）
-// 有梳化床嘅房（每層 28 間：21 間標準大床房＋套房 02/33/77/79/81＋轉角房 37/69）
+// 有沙發床嘅房（每層 28 間：21 間標準大床房＋套房 02/33/77/79/81＋轉角房 37/69）
 const SOFA = [1, 2, 3, 5, 6, 8, 11, 13, 18, 20, 30, 33, 35, 36, 37, 46, 48, 52, 63, 65, 66, 67, 68, 69, 75, 77, 79, 81]
 const G = { floor: '地板與地毯', top: '天花與窗簾', bed: '床上用品', x: '其他' }
 const ITEMS = [
   { id: 'carpet', g: 'floor', label: '地毯清洗', icon: 'drop', color: '#4a6fa5', mode: 'grid', only: f => (f === 3 ? 37 : 82) },
   { id: 'tilewash', g: 'floor', label: '磁磚清洗', icon: 'drop', color: '#2f8f9d', mode: 'grid', only: f => ([3, 11, 12].includes(f) ? 82 : 0) },
   { id: 'tilewax', g: 'floor', label: '磁磚打蠟', icon: 'star', color: '#8a6d3b', mode: 'grid', cycle: 2, only: f => (f === 3 || f >= 11 ? 0 : 82) },
-  { id: 'sofavac', g: 'floor', label: '沙發底地毯吸塵', icon: 'clean', color: '#b5603a', mode: 'grid', set: SOFA },   // 只有大床房同套房有梳化（每層 28 間）
+  { id: 'sofavac', g: 'floor', label: '沙發底地毯吸塵', icon: 'clean', color: '#b5603a', mode: 'grid', set: SOFA },   // 只有大床房同套房有沙發（每層 28 間）
   { id: 'deep', g: 'floor', label: '深層清潔（非機器）', icon: 'focus', color: '#1f7a6d', mode: 'grid' },
   { id: 'ceiling', g: 'top', label: '天花槽吸塵', icon: 'clean', color: '#54808c', mode: 'grid' },
   { id: 'curtain', g: 'top', label: '厚簾／窗簾清洗', icon: 'hotel', color: '#8f7ac9', mode: 'grid', cycle: 3 },
@@ -181,7 +181,7 @@ export default function DeepClean({ session }) {
             </div>
           </div>
         ))}
-        <p className="src-note" style={{ margin: '8px 4px 0' }}>有顏色＝{yr} 年已完成（顯示最近一次日期）；空白＝未做，灰字＝上次（參考）日期；灰底＝冇呢間房。撳上面樓層可入去登記。</p>
+        <p className="src-note" style={{ margin: '8px 4px 0' }}>有顏色＝{yr} 年已完成（顯示最近一次日期）；空白＝未做，灰字＝上次（參考）日期；灰底＝沒有此房間。按上方樓層可進入登記。</p>
         {report && <ReportModal title={`深度清潔總表 · ${it.label}`} sub={todayStr()} onClose={() => setReport(false)}><ListReport data={{
           filterText: `${it.label}、${yr} 年、全部樓層（${n}/${t}，完成率 ${Math.round(pct)}%）`,
           cols: ['樓層／房號', yr + ' 年完成日期', '上次（參考）'],
@@ -247,7 +247,7 @@ export default function DeepClean({ session }) {
             </tbody>
           </table>
         </div>
-        <p className="src-note" style={{ margin: '6px 4px 0' }}>綠色＝全層完成，黃色＝做咗部分，紅色＝{yr} 年未開始；撳格仔直接睇該層該項目。</p>
+        <p className="src-note" style={{ margin: '6px 4px 0' }}>綠色＝全層完成，黃色＝完成部分，紅色＝{yr} 年未開始；點按格子直接查看該層該項目。</p>
       </>
     )
   }
@@ -286,7 +286,7 @@ export default function DeepClean({ session }) {
         {asof}
         <ToolBar sticky label={`${fl} 樓`} />
         {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
-        {open.length ? <div className="pa-grid dcx-g"><div className="dcx-hd"><b>{yr} 年未完成<span>{open.length}</span></b>{canEdit && open.length > 1 && <button className={'dcx-sort' + (sorting ? ' on' : '')} onClick={() => setSorting(!sorting)}>{sorting ? '✓ 完成排序' : '↕ 調整次序'}</button>}</div>{sorting && <p className="dcx-hint">撳卡片下面嘅「前／後」調整次序，大家都會見到呢個次序。</p>}{open.map(x => row(x.it, x, 'open'))}</div> : <p className="src-note" style={{ margin: '8px 4px 14px' }}>{yr} 年全部項目都完成 👍</p>}
+        {open.length ? <div className="pa-grid dcx-g"><div className="dcx-hd"><b>{yr} 年未完成<span>{open.length}</span></b>{canEdit && open.length > 1 && <button className={'dcx-sort' + (sorting ? ' on' : '')} onClick={() => setSorting(!sorting)}>{sorting ? '✓ 完成排序' : '↕ 調整次序'}</button>}</div>{sorting && <p className="dcx-hint">按卡片下方的「前／後」調整次序，所有人都會看到此次序。</p>}{open.map(x => row(x.it, x, 'open'))}</div> : <p className="src-note" style={{ margin: '8px 4px 14px' }}>{yr} 年全部項目都完成 👍</p>}
         {oth.length > 0 && <div className="pa-grid dcx-g"><div className="dcx-hd"><b>其他記錄</b></div>{oth.map(it => row(it, stat(it, fl), 'oth'))}</div>}
         {fin.length > 0 && <div className="pa-grid dcx-g"><div className="dcx-hd"><b>已完成<span>{fin.length}</span></b></div>{fin.map(it => row(it, stat(it, fl), 'fin'))}</div>}
       </>
@@ -316,7 +316,7 @@ export default function DeepClean({ session }) {
     catch (ex) { toast(/duplicate|unique/i.test(ex.message) ? '同一日已經有記錄' : '儲存失敗：' + ex.message) }
   }
   async function batch() {
-    const rooms = [...pick]; if (!rooms.length) return toast('未揀房間')
+    const rooms = [...pick]; if (!rooms.length) return toast('尚未選擇房間')
     try { await api.dbInsertMany(T, rooms.map(r => ({ item: item.id, room: r, floor: fl, done_on: pickDate, note: '', by_name: '', source: '系統登記（批量）' }))); toast('已記錄 ' + rooms.length + ' 間完成'); setPick(null); await load() }
     catch (ex) { toast(/duplicate|unique/i.test(ex.message) ? '其中有房間同一日已經有記錄' : '儲存失敗：' + ex.message) }
   }
@@ -329,9 +329,9 @@ export default function DeepClean({ session }) {
         <button className={todo ? 'on' : ''} onClick={() => setTodo(true)}>{yr} 年未做 {st.t - st.n}</button><button className={!todo ? 'on' : ''} onClick={() => setTodo(false)}>全部房</button>
       </div></div>}
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
-      {item.cycle && <p className="src-note" style={{ margin: '0 4px 8px' }}>{item.label}每 {item.cycle} 年做一次：{+yr - item.cycle + 1} 至 {+yr - 1} 年做過嘅房，{yr} 年會自動跳過。</p>}
-      {!list.length && <p className="src-note" style={{ margin: '14px 4px' }}>{todo ? `${yr} 年全部房都做完 👍` : '暫時未有記錄。'}</p>}
-      {pick && <p className="src-note" style={{ margin: '4px 4px 8px' }}>撳未做嘅房間揀選，再喺下面揀日期登記完成。</p>}
+      {item.cycle && <p className="src-note" style={{ margin: '0 4px 8px' }}>{item.label}每 {item.cycle} 年做一次：{+yr - item.cycle + 1} 至 {+yr - 1} 年做過的房間，{yr} 年會自動跳過。</p>}
+      {!list.length && <p className="src-note" style={{ margin: '14px 4px' }}>{todo ? `${yr} 年全部房間都已完成 👍` : '暫時沒有記錄。'}</p>}
+      {pick && <p className="src-note" style={{ margin: '4px 4px 8px' }}>點按未完成的房間進行選取，再於下方選擇日期登記完成。</p>}
       <div className={'dc-grid' + (grid ? '' : ' wide')} style={pick ? { paddingBottom: 70 } : undefined}>
         {list.map(r => {
           const l = recsOf(item, fl, r)[0], p = !l && prevOf(item, fl, r), on = pick && pick.has(r), sk = !l && skipped(item, fl, r)
@@ -364,7 +364,7 @@ export default function DeepClean({ session }) {
             ) : (
               <>
                 {canAdd && yr === YR && !recsOf(item, fl, sheet.room).length && grid && <button className="btn" style={{ marginBottom: 8 }} onClick={() => quick(todayStr())}>✓ 今日完成（{yr} 年未做）</button>}
-                {!sheetRecs.length && <p className="src-note" style={{ margin: '10px 2px' }}>未有記錄。</p>}
+                {!sheetRecs.length && <p className="src-note" style={{ margin: '10px 2px' }}>尚無記錄。</p>}
                 {[...new Set(sheetRecs.map(r => (r.done_on || '').slice(0, 4)))].sort().reverse().map(y => {
                   const rs = sheetRecs.filter(r => (r.done_on || '').slice(0, 4) === y)
                   if (!rs.length) return null
@@ -373,7 +373,7 @@ export default function DeepClean({ session }) {
                       <div className="bh-grp">{y ? y + (y === yr ? ' 年（今年）' : ' 年（參考）') : '其他'}</div>
                       {rs.map(r => (
                         <div className="dc-rec" key={r.id}>
-                          <b>{longD(r.done_on) || '（未有日期）'}</b>
+                          <b>{longD(r.done_on) || '（尚無日期）'}</b>
                           <span>{[r.by_name, r.note].filter(Boolean).join(' · ')}</span>
                           {canEdit && <button className="mini" onClick={() => setDelRow(r)}>刪除</button>}
                         </div>
@@ -387,7 +387,7 @@ export default function DeepClean({ session }) {
           </div>
         </div>
       )}
-      {delRow && <Confirm confirmLabel="刪除" text={`會刪除 ${delRow.room} 嘅 ${longD(delRow.done_on) || '備註'} 記錄。`} onConfirm={() => remove(delRow)} onCancel={() => setDelRow(null)} />}
+      {delRow && <Confirm confirmLabel="刪除" text={`會刪除 ${delRow.room} 的 ${longD(delRow.done_on) || '備註'} 記錄。`} onConfirm={() => remove(delRow)} onCancel={() => setDelRow(null)} />}
       {report && <ReportModal title={`深度清潔記錄 · ${fl} 樓 ${item.label}`} sub={todayStr()} onClose={() => setReport(false)}><ListReport data={reportData()} /></ReportModal>}
     </>
   )

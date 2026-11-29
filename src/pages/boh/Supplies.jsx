@@ -8,11 +8,11 @@ import SupplyReq, { floorOf } from './SupplyReq'
 import { Thumb, ImageField, useImages, setCachedImage, ListManager, num, today } from './shared'
 
 const EMPTY = { name: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', image: '' }
-const KIND = { in: ['入貨', '#2e7d32'], out: ['領用', '#c62828'], adj: ['盤點／調整', '#7a6a4f'] }
+const KIND = { in: ['進貨', '#2e7d32'], out: ['領用', '#c62828'], adj: ['盤點／調整', '#7a6a4f'] }
 const money = v => (v === '' || v == null ? null : parseFloat(v) || 0)
 const fmtMoney = v => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }))
 
-// 客房物資消耗品：入貨（日期、數量、供應商、單價、單號）、領用、盤點；庫存由異動記錄自動計算
+// 客房物資消耗品：進貨（日期、數量、供應商、單價、單號）、領用、盤點；庫存由異動記錄自動計算
 export default function Supplies({ d, edit, reload, reg, who, req }) {
   const [sub, setSub] = useState('list')            // list／log（全部異動記錄）／req（領用單）
   const [q, setQ] = useState('')
@@ -21,7 +21,7 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
   const [pv, setPv] = useState(null)                // 開緊邊個物資嘅詳情
   const [form, setForm] = useState(null)
   const [orig, setOrig] = useState('')
-  const [rec, setRec] = useState(null)              // 入貨／領用／盤點視窗
+  const [rec, setRec] = useState(null)              // 進貨／領用／盤點視窗
   const [mv, setMv] = useState(null)                // 全部異動記錄
   const [delMv, setDelMv] = useState(null)
   const [delS, setDelS] = useState(null)
@@ -83,14 +83,14 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
       if (r.kind === 'count') {
         if (r.qty === '' || qty < 0) { toast('請填實際剩餘數量'); return }
         const delta = qty - num(s.stock)
-        if (delta === 0) { toast('同系統庫存一樣，冇需要調整'); return }
+        if (delta === 0) { toast('與系統庫存相同，無需調整'); return }
         await api.dbInsert('supply_moves', { supply_id: s.id, kind: 'adj', qty: delta, happened_on: r.date || today(), note: ['盤點', r.note].filter(Boolean).join('：'), by_name: who || '' })
       } else {
         if (qty <= 0) { toast('請填數量'); return }
-        if (r.kind === 'out' && qty > num(s.stock)) { toast(`庫存得 ${s.stock}，唔夠領用 ${qty}`); return }
+        if (r.kind === 'out' && qty > num(s.stock)) { toast(`庫存僅有 ${s.stock}，不足以領用 ${qty}`); return }
         await api.dbInsert('supply_moves', { supply_id: s.id, kind: r.kind, qty, happened_on: r.date || today(), supplier: r.kind === 'in' ? (r.supplier || '').trim() : '', unit_price: r.kind === 'in' ? money(r.price) : null, invoice_no: r.kind === 'in' ? (r.invoice || '').trim() : '', note: (r.note || '').trim(), by_name: who || '' })
       }
-      toast(r.kind === 'in' ? '已入貨' : r.kind === 'out' ? '已記錄領用' : '已盤點'); setRec(null); reload(); loadMv()
+      toast(r.kind === 'in' ? '已進貨' : r.kind === 'out' ? '已記錄領用' : '已盤點'); setRec(null); reload(); loadMv()
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function removeMove(m) {
@@ -103,15 +103,15 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
     return !t || [nameOf(m.supply_id), m.supplier, m.invoice_no, m.note].join(' ').toLowerCase().includes(t)
   })
   const logReport = () => ({
-    title: lk === 'in' ? '入貨記錄' : lk === 'out' ? '領用記錄' : '全部異動記錄',
+    title: lk === 'in' ? '進貨記錄' : lk === 'out' ? '領用記錄' : '全部異動記錄',
     filterText: lq.trim() ? `搜尋「${lq.trim()}」` : '全部',
     cols: ['日期', '物資', '類別', '數量', '供應商', '單價', '單號／備註'],
-    groups: [{ name: lk === 'in' ? '入貨' : lk === 'out' ? '領用' : '異動', rows: logRows.map(m => ({ cells: [m.happened_on, nameOf(m.supply_id), (list.find(s => s.id === m.supply_id) || {}).category || '—', (m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : '') + m.qty, m.supplier || '—', fmtMoney(m.unit_price), [m.invoice_no, m.note].filter(Boolean).join('　') || '—'], cls: ['', '', '', '', '', '', ''] })) }],
+    groups: [{ name: lk === 'in' ? '進貨' : lk === 'out' ? '領用' : '異動', rows: logRows.map(m => ({ cells: [m.happened_on, nameOf(m.supply_id), (list.find(s => s.id === m.supply_id) || {}).category || '—', (m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : '') + m.qty, m.supplier || '—', fmtMoney(m.unit_price), [m.invoice_no, m.note].filter(Boolean).join('　') || '—'], cls: ['', '', '', '', '', '', ''] })) }],
   })
   if (reg) reg.current = () => sub === 'log' ? logReport() : ({
     title: '客房物資消耗品',
     filterText: [fk === 'low' ? '需補貨' : fk === 'neg' ? '負數庫存' : fk === 'off' ? '停用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
-    cols: ['名稱', '庫存', '最低', '最近入貨', '供應商'],
+    cols: ['名稱', '庫存', '最低', '最近進貨', '供應商'],
     groups: groups.map(g => ({ name: g.c, rows: g.items.map(s => { const li = lastIn(s.id); return { photo: img(s.id), cells: [s.name, `${s.stock} ${s.unit}`, num(s.min_stock) || '—', li ? `${li.happened_on}（${li.qty}）` : '—', (li && li.supplier) || s.supplier || '—'], cls: ['', low(s) ? 'rpt-red' : '', '', '', ''] } }) })),
   })
   const pvS = pv ? list.find(x => x.id === pv) : null
@@ -123,10 +123,10 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
       <>
         <div className="fstk">
           <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物資、供應商、單號" value={lq} onChange={e => setLq(e.target.value)} /></div>
-          <div className="chips" style={{ marginBottom: 6 }}>{[['in', '入貨'], ['out', '領用'], ['all', '全部']].map(([k, t]) => <button key={k} className={`chip ${lk === k ? 'on' : ''}`} onClick={() => setLk(k)}>{t}</button>)}</div>
+          <div className="chips" style={{ marginBottom: 6 }}>{[['in', '進貨'], ['out', '領用'], ['all', '全部']].map(([k, t]) => <button key={k} className={`chip ${lk === k ? 'on' : ''}`} onClick={() => setLk(k)}>{t}</button>)}</div>
         </div>
         {!mv && <div className="note">載入中…</div>}
-        {mv && logRows.length === 0 && <div className="note">未有符合嘅記錄</div>}
+        {mv && logRows.length === 0 && <div className="note">沒有符合的記錄</div>}
         <div className="bh-batches" style={{ marginTop: 4 }}>
           {logRows.slice(0, 300).map(m => (
             <div key={m.id} className="bh-b" style={{ alignItems: 'flex-start', gap: 8 }}>
@@ -150,7 +150,7 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
       <div className="fstk">
         <div className="srch-row">
           <input className="search-inp" placeholder="🔍 搜尋物資、供應商" value={q} onChange={e => setQ(e.target.value)} />
-          <button className="tb-btn sq" title="入貨／領用記錄" onClick={() => setSub('log')}>📋</button>
+          <button className="tb-btn sq" title="進貨／領用記錄" onClick={() => setSub('log')}>📋</button>
           {req && <button className="tb-btn sq" title="領用單" onClick={() => setSub('req')}>📝</button>}
           {edit && <button className="tb-btn sq" title="管理分類" onClick={() => setMgr(true)}>⚙</button>}
         </div>
@@ -167,7 +167,7 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
           </select>
         </div>
       </div>
-      {groups.length === 0 && <div className="note">{list.length ? '沒有符合的物資' : edit ? '未有物資，撳右下角「＋」新增' : '未有物資'}</div>}
+      {groups.length === 0 && <div className="note">{list.length ? '沒有符合的物資' : edit ? '尚無物資，按右下角「＋」新增' : '尚無物資'}</div>}
       {groups.map(g => (
         <div key={g.c}>
           <div className="bh-grp">{g.c}<span>{g.items.length}</span></div>
@@ -204,13 +204,13 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
                 </div>
                 <div className="bh-info">
                   <div><span>常用供應商</span><b>{s.supplier || '—'}</b></div>
-                  <div><span>最近入貨</span><b>{li ? `${li.happened_on}　${li.qty} ${s.unit}${li.supplier ? '　' + li.supplier : ''}` : '未有入貨記錄'}</b></div>
+                  <div><span>最近進貨</span><b>{li ? `${li.happened_on}　${li.qty} ${s.unit}${li.supplier ? '　' + li.supplier : ''}` : '尚無進貨記錄'}</b></div>
                   {s.notes && <div><span>備註</span><b>{s.notes}</b></div>}
                 </div>
                 <div className="bh-batches">
-                  <div className="bh-bt">入貨／領用記錄{mv ? `（${ms.length}）` : ''}</div>
+                  <div className="bh-bt">進貨／領用記錄{mv ? `（${ms.length}）` : ''}</div>
                   {!mv && <div className="note">載入中…</div>}
-                  {mv && ms.length === 0 && <div className="note" style={{ margin: '4px 0' }}>未有記錄</div>}
+                  {mv && ms.length === 0 && <div className="note" style={{ margin: '4px 0' }}>尚無記錄</div>}
                   {ms.slice(0, 30).map(m => (
                     <div key={m.id} className="bh-b" style={{ alignItems: 'flex-start', gap: 8 }}>
                       <i className="bh-dot" style={{ background: KIND[m.kind][1], marginTop: 6 }} />
@@ -222,11 +222,11 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
                       {edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => setDelMv(m)}>✕</button>}
                     </div>
                   ))}
-                  {ms.length > 30 && <div className="note" style={{ margin: '4px 0' }}>只顯示最近 30 筆，其餘喺右上角 📋 記錄頁查看</div>}
+                  {ms.length > 30 && <div className="note" style={{ margin: '4px 0' }}>只顯示最近 30 筆，其餘請到右上角 📋 記錄頁查看</div>}
                 </div>
                 {edit && (
                   <div className="bh-acts">
-                    <button className="btn ghost" onClick={() => setRec({ s, kind: 'in', qty: '', date: today(), supplier: s.supplier || '', price: '', invoice: '', note: '' })}>＋ 入貨</button>
+                    <button className="btn ghost" onClick={() => setRec({ s, kind: 'in', qty: '', date: today(), supplier: s.supplier || '', price: '', invoice: '', note: '' })}>＋ 進貨</button>
                     <button className="btn ghost" onClick={() => setRec({ s, kind: 'out', qty: '', date: today(), note: '' })}>領用</button>
                     <button className="btn ghost" onClick={() => setRec({ s, kind: 'count', qty: '', date: today(), note: '' })}>盤點</button>
                     <button className="btn ghost" onClick={() => open(s)}>編輯</button>
@@ -242,11 +242,11 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
       {rec && (
         <div className="modal" style={{ zIndex: 55 }} onClick={e => { if (e.target === e.currentTarget) setRec(null) }}>
           <div className="sheet">
-            <h2>{rec.kind === 'in' ? '入貨' : rec.kind === 'out' ? '領用' : '盤點'}：{rec.s.name}</h2>
+            <h2>{rec.kind === 'in' ? '進貨' : rec.kind === 'out' ? '領用' : '盤點'}：{rec.s.name}</h2>
             {rec.kind === 'count' && <p className="src-note">系統庫存 {rec.s.stock} {rec.s.unit}。填實際剩餘數量，系統會記錄差額並自動調整庫存。</p>}
             <div className="bh-row2">
               <div className="f-row"><label>{rec.kind === 'count' ? '實際剩餘 *' : `數量（${rec.s.unit}）*`}</label><input type="number" inputMode="numeric" value={rec.qty} onChange={e => setRec({ ...rec, qty: e.target.value })} autoFocus /></div>
-              <div className="f-row"><label>{rec.kind === 'in' ? '入貨日期' : rec.kind === 'out' ? '領用日期' : '盤點日期'}</label><input type="date" value={rec.date} onChange={e => setRec({ ...rec, date: e.target.value })} /></div>
+              <div className="f-row"><label>{rec.kind === 'in' ? '進貨日期' : rec.kind === 'out' ? '領用日期' : '盤點日期'}</label><input type="date" value={rec.date} onChange={e => setRec({ ...rec, date: e.target.value })} /></div>
             </div>
             {rec.kind === 'in' && (
               <>
@@ -280,7 +280,7 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
               <div className="f-row"><label>{form.id ? '庫存' : '期初庫存'}</label><input type="number" inputMode="numeric" value={form.stock} disabled={!!form.id} onChange={e => setForm({ ...form, stock: e.target.value })} /></div>
               <div className="f-row"><label>最低庫存</label><input type="number" inputMode="numeric" value={form.min_stock} onChange={e => setForm({ ...form, min_stock: e.target.value })} /></div>
             </div>
-            {form.id && <p className="src-note">庫存只可用「入貨」「領用」「盤點」更改。</p>}
+            {form.id && <p className="src-note">庫存只可用「進貨」「領用」「盤點」更改。</p>}
             <div className="f-row"><label>常用供應商</label><input value={form.supplier || ''} onChange={e => setForm({ ...form, supplier: e.target.value })} /></div>
             <div className="f-row"><label>狀態</label>
               <select className="df-sel" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option>啟用</option><option>停用</option></select>
@@ -293,7 +293,7 @@ export default function Supplies({ d, edit, reload, reg, who, req }) {
           </div>
         </div>
       )}
-      {delS && <Confirm text={`會刪除物資「${delS.name}」及其全部入貨、領用記錄。`} onConfirm={() => removeSupply(delS)} onCancel={() => setDelS(null)} />}
+      {delS && <Confirm text={`會刪除物資「${delS.name}」及其全部進貨、領用記錄。`} onConfirm={() => removeSupply(delS)} onCancel={() => setDelS(null)} />}
       {delMv && <Confirm text={`會刪除呢筆${KIND[delMv.kind][0]}記錄（${nameOf(delMv.supply_id)}，${delMv.qty}），庫存會自動重算。`} onConfirm={() => removeMove(delMv)} onCancel={() => setDelMv(null)} />}
       {mgr && <ListManager title="物資分類" table="supply_categories" rows={d.supplyCats} onClose={() => setMgr(false)} onChanged={reload}
         usedBy={async (a, b) => { for (const s of list.filter(x => x.category === a)) await api.dbUpdate('supplies', s.id, { category: b }) }} />}

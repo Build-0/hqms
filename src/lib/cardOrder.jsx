@@ -35,7 +35,7 @@ export function OrderSettingsRow({ onPick }) {
       <div className="st2-card">
         <button className="st2-row st2-act" onClick={() => { onPick(); r.open() }}>
           <Icon name="sort" size={20} width={2.2} />
-          <span className="st2-lab">自訂卡片排序<small>調整目前呢一頁嘅卡片次序</small></span><span className="st2-go">›</span>
+          <span className="st2-lab">自訂卡片排序<small>調整目前這一頁的卡片次序</small></span><span className="st2-go">›</span>
         </button>
       </div>
     </>
@@ -88,7 +88,7 @@ function OrderSheet({ okey, list, idOf, labelOf, onClose }) {
     <div className="modal" style={{ zIndex: 70 }} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="sheet ord-sheet">
         <div className="sheet-hd"><h2>卡片排序</h2><span className="sheet-hd-acts"><button className="mini" onClick={onClose}>取消</button><button className="mini pri" disabled={busy} onClick={() => save(ids)}>儲存</button></span></div>
-        <p className="src-note">撳右邊箭咀移動，儲存後所有帳號都跟呢個次序。</p>
+        <p className="src-note">按右側箭頭移動，儲存後所有帳號均使用此次序。</p>
         <div className="ord-list">
           {ids.map((id, i) => (
             <div className="ord-row" key={id}>

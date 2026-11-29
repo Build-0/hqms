@@ -88,7 +88,7 @@ export default function MachineTraining({ canEdit, who }) {
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function signAll() {
-    if (!window.confirm('將全部未登記嘅人標為「已簽到」' + (ses.machine_id ? '，並標為已掌握' : '') + '？')) return
+    if (!window.confirm('將全部未登記的人標為「已簽到」' + (ses.machine_id ? '，並標為已掌握' : '') + '？')) return
     try {
       for (const p of people.filter(x => !signOf(ses.id, x.emp_no))) {
         await api.dbInsert('mt_signs', { session_id: ses.id, emp_no: p.emp_no, sig: '', by_name: who || '' })
@@ -140,7 +140,7 @@ export default function MachineTraining({ canEdit, who }) {
     return (
       <>
         <ToolBar sticky label={mach.name + ' · 已掌握 ' + have + '／' + people.length}><ExportBtn onClick={() => setReport('skill')} /></ToolBar>
-        <p className="src-note" style={{ margin: '0 4px 8px' }}>{canEdit ? '撳每個人嘅方格打勾＝識操作呢部機器，再撳一次取消。' : '✔ ＝已掌握。'}{[mach.brand, mach.model].filter(Boolean).length ? '　' + [mach.brand, mach.model].filter(Boolean).join(' ') : ''}</p>
+        <p className="src-note" style={{ margin: '0 4px 8px' }}>{canEdit ? '點按每人的方格打勾＝懂得操作此機器，再按一次取消。' : '✔ ＝已掌握。'}{[mach.brand, mach.model].filter(Boolean).length ? '　' + [mach.brand, mach.model].filter(Boolean).join(' ') : ''}</p>
         {groups.map(g => (
           <div key={g.d}>
             <div className="bh-grp">{deptLabel(g.d)}<span>{g.members.filter(p => skillOf(mach.id, p.emp_no)).length}／{g.members.length}</span></div>
@@ -195,7 +195,7 @@ export default function MachineTraining({ canEdit, who }) {
           </div>
         ))}
         {canEdit && <button className="btn alt" style={{ marginTop: 10 }} onClick={signAll}>全部標為已簽到</button>}
-        {canEdit && <button className="btn danger sm-quiet" onClick={() => window.confirm('刪除呢個培訓場次同全部簽到紀錄？') && delSession()}>刪除這個培訓場次</button>}
+        {canEdit && <button className="btn danger sm-quiet" onClick={() => window.confirm('刪除此培訓場次及全部簽到紀錄？') && delSession()}>刪除這個培訓場次</button>}
         {report === 'sign' && (
           <ReportModal signPage title={`${ses.title}${ses.title_en ? ' ' + ses.title_en : ''} 簽到表 Sign-in Sheet`} sub={`${ses.train_date}${ses.trainer ? ' · 導師 Trainer ' + ses.trainer : ''}`} onClose={() => setReport(null)}>
             <SignSheet s={ses} />
@@ -224,7 +224,7 @@ export default function MachineTraining({ canEdit, who }) {
       {tab === 'skill' && skView === 'm' && (
         <>
           {canEdit && <button className="btn alt" style={{ marginBottom: 8 }} onClick={() => setMsheet({ id: null, name: '', name_en: '', brand: '', model: '', serial: '', water_floor: null, water_floor: null, water_nofoam: null, water_foam: null })}>＋ 新增機器</button>}
-          {machines.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時未有機器。{canEdit ? '撳「＋ 新增機器」逐部加入。' : ''}</p>}
+          {machines.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時沒有機器。{canEdit ? '按「＋ 新增機器」逐一加入。' : ''}</p>}
           <div className="pa-grid dcx-g">
             {machines.map(m => {
               const n = skills.filter(x => x.machine_id === m.id).length
@@ -233,7 +233,7 @@ export default function MachineTraining({ canEdit, who }) {
                   <span className="dcx-top"><span className="dcx-ico" style={{ background: '#8f7ac926' }}><Icon name="wrench" size={24} color="#8f7ac9" width={2.2} /></span><b className="mt-cnt">{n}<small>／{people.length}</small></b></span>
                   <b className="dcx-name">{m.name}</b>
                   <span className="dcx-sub">{[m.brand, m.model].filter(Boolean).join(' ') || m.name_en || ' '}</span>
-                  <em className={'dcx-pill' + (n ? '' : ' mute')}>{n ? '已掌握 ' + n + ' 人' : '未有人登記'}</em>
+                  <em className={'dcx-pill' + (n ? '' : ' mute')}>{n ? '已掌握 ' + n + ' 人' : '尚無人登記'}</em>
                 </button>
               )
             })}
@@ -244,7 +244,7 @@ export default function MachineTraining({ canEdit, who }) {
         <>
           <ToolBar label={`${people.length} 人 × ${machines.length} 部機器`}><ExportBtn onClick={() => setReport('skill')} /></ToolBar>
           {canEdit && <button className="btn alt" style={{ marginBottom: 8 }} onClick={() => setMsheet({ id: null, name: '', name_en: '', brand: '', model: '', serial: '', water_nofoam: null, water_foam: null })}>＋ 新增機器</button>}
-          <p className="src-note" style={{ margin: '0 4px 8px' }}>{canEdit ? '撳格切換「已掌握」；撳機器名可改名或刪除。培訓場次連結機器後，登記「已簽到」會自動標已掌握。' : '✔ ＝已掌握。'}</p>
+          <p className="src-note" style={{ margin: '0 4px 8px' }}>{canEdit ? '點按格子切換「已掌握」；點按機器名稱可改名或刪除。培訓場次連結機器後，登記「已簽到」會自動標已掌握。' : '✔ ＝已掌握。'}</p>
           <div className="wo-wrap">
             <table className="wo-t sk-t">
               <thead>
@@ -276,12 +276,12 @@ export default function MachineTraining({ canEdit, who }) {
               </tfoot>
             </table>
           </div>
-          {machines.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時未有機器。{canEdit ? '撳「＋ 新增機器」逐部加入。' : ''}</p>}
+          {machines.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時沒有機器。{canEdit ? '按「＋ 新增機器」逐一加入。' : ''}</p>}
         </>
       )}
       {tab === 'sess' && (
         <>
-          {sessions.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時未有培訓場次。{canEdit ? '撳右下角「＋」建立，匯出簽到表印出嚟手寫簽名，之後喺度登記。' : ''}</p>}
+          {sessions.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時沒有培訓場次。{canEdit ? '按右下角「＋」建立，匯出簽到表列印後手寫簽名，再回到此處登記。' : ''}</p>}
           <div className="pa-grid pa-grid-an">
             {sessions.map(s => (
               <button className="pa-sq pa-an" key={s.id} onClick={() => setSid(s.id)}>
@@ -361,7 +361,7 @@ export default function MachineTraining({ canEdit, who }) {
                   <div className="seg" style={{ margin: 0 }}>{[[true, '✔ 適用'], [false, '✖ 不適用']].map(([v, tt]) => <button key={String(v)} className={msheet[k] === v ? 'on' : ''} onClick={() => setMsheet({ ...msheet, [k]: v })}>{tt}</button>)}</div></div>
               ))}
             </div>
-            {msheet.id && <button className="btn danger sm-quiet" onClick={() => window.confirm('刪除機器同佢嘅全部掌握紀錄？') && delMachine()}>刪除這部機器</button>}
+            {msheet.id && <button className="btn danger sm-quiet" onClick={() => window.confirm('刪除機器及其全部掌握紀錄？') && delMachine()}>刪除這部機器</button>}
           </div>
         </div>
       )}

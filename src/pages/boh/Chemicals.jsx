@@ -321,7 +321,7 @@ function UsageReport({ d }) {
       <div className="chips">
         {[['month', '月'], ['quarter', '季'], ['year', '年']].map(([k, t]) => <button key={k} className={`chip ${per === k ? 'on' : ''}`} onClick={() => { setPer(k); setPick('') }}>{t}</button>)}
       </div>
-      {keys.length === 0 ? <div className="note">未有用量記錄（盤點後會自動產生）</div> : (
+      {keys.length === 0 ? <div className="note">尚無用量記錄（盤點後會自動產生）</div> : (
         <>
           <div className="chips">{keys.slice(0, 12).map(k => <button key={k} className={`chip ${cur === k ? 'on' : ''}`} onClick={() => setPick(k)}>{k} · {totals[k]}</button>)}</div>
           <div className="card"><h2>{cur} 用量　共 {totals[cur]}</h2>

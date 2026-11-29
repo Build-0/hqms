@@ -9,7 +9,7 @@ import { PhotoField, PhotoGrid } from '../../components/Photos'
 // 報銷與遺失管理（報損總表）：
 //   庫存(臺面) = 入庫合計 − 樓層 − 報損之前 − 報損本次 − 銷售／轉部門 − 丟失
 //   差異       = 庫存(臺面) − 庫存(手頭)
-// 登記報損／丟失／轉部門會自動加落對應品項；每月「結算」把「報損本次」滾入「報損之前」。
+// 登記報損／丟失／轉部門會自動加落對應品項；每月「結算」把「報損本次」併入「報損之前」。
 const KINDS = [['報損', 'wo_cur'], ['丟失', 'lost'], ['銷售／轉部門', 'sold']]
 const FIELDS = [['received', '入庫合計'], ['floor_qty', '樓層'], ['wo_before', '報損之前'], ['wo_cur', '報損本次'], ['sold', '銷售／轉部門'], ['lost', '丟失'], ['stock_hand', '庫存(手頭)']]
 const n = v => Number(v) || 0
@@ -53,7 +53,7 @@ export default function WriteOff({ edit, who }) {
 
   async function addRec() {
     const it = itemOf(rec.item_id)
-    if (!it) { toast('請揀品項'); return }
+    if (!it) { toast('請選擇品項'); return }
     const q = Math.round(n(rec.qty))
     if (q <= 0) { toast('請填數量'); return }
     const field = KINDS.find(k => k[0] === rec.kind)[1]
@@ -72,8 +72,8 @@ export default function WriteOff({ edit, who }) {
     } catch (ex) { toast(ex.message) }
   }
   async function settle() {
-    if (!totCur) { toast('「報損本次」全部係 0，唔使結算'); return }
-    if (!window.confirm(`結算本月：將全部品項嘅「報損本次」（共 ${totCur} 件）滾入「報損之前」，「報損本次」歸零。確定？`)) return
+    if (!totCur) { toast('「報損本次」全部為 0，無需結算'); return }
+    if (!window.confirm(`結算本月：將全部品項的「報損本次」（共 ${totCur} 件）併入「報損之前」，「報損本次」歸零。確定？`)) return
     try {
       for (const i of items.filter(x => n(x.wo_cur) > 0)) await api.dbUpdate('wo_items', i.id, { wo_before: n(i.wo_before) + n(i.wo_cur), wo_cur: 0 })
       await api.dbInsert('wo_periods', { label: todayStr(), by_name: who || '', total_cur: totCur })
@@ -89,7 +89,7 @@ export default function WriteOff({ edit, who }) {
   return (
     <>
       <ToolBar label={`報損總表 · ${items.length} 項`}><ExportBtn onClick={() => setReport(true)} /></ToolBar>
-      <p className="pa-stat">本月報損 {totCur} 件　·　有差異 {diffN} 項　·　上次結算：{last ? last.label : '未有'}</p>
+      <p className="pa-stat">本月報損 {totCur} 件　·　有差異 {diffN} 項　·　上次結算：{last ? last.label : '尚無'}</p>
       <div className="seg" style={{ margin: '0 0 8px' }}>
         <button className={view === 'ledger' ? 'on' : ''} onClick={() => setView('ledger')}>總表</button>
         <button className={view === 'log' ? 'on' : ''} onClick={() => setView('log')}>登記記錄（{recs.length}）</button>
@@ -129,13 +129,13 @@ export default function WriteOff({ edit, who }) {
               </tbody>
             </table>
           </div>
-          {list.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>冇符合嘅品項。</p>}
+          {list.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>沒有符合的品項。</p>}
           {edit && <button className="fab" onClick={() => setSheet({ id: null, name_en: '', name_zh: '', received: '', floor_qty: '', wo_before: '', wo_cur: '', sold: '', lost: '', stock_hand: '', notes: '' })}>＋</button>}
         </>
       )}
       {view === 'log' && (
         <>
-          {recs.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時未有登記記錄。</p>}
+          {recs.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>暫時沒有登記記錄。</p>}
           {recs.map(r => (
             <div className="pa-log pa-log-col" key={r.id}>
               <div className="pa-log-row">

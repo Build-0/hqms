@@ -49,7 +49,7 @@ export default function PermAdmin({ session, onClose }) {
   async function setGroup(g, id, level) {
     const targets = g.members.filter(m => m.emp_id !== session.key)
     const it = ITEMS.find(i => i.id === id)
-    if (!window.confirm(`將「${g.label}」全部 ${targets.length} 人嘅「${it.label}」${level ? '設為「' + LEVEL_LABEL[level] + '」' : '還原為預設'}？`)) return
+    if (!window.confirm(`將「${g.label}」全部 ${targets.length} 人的「${it.label}」${level ? '設為「' + LEVEL_LABEL[level] + '」' : '還原為預設'}？`)) return
     setBusy(g.key + id)
     try { for (const m of targets) await api.setPermItem(m.emp_id, id, level || null); toast(`已更新「${g.label}」${targets.length} 人`); await load() } catch (ex) { toast('更新失敗：' + ex.message) }
     setBusy('')
@@ -66,7 +66,7 @@ export default function PermAdmin({ session, onClose }) {
       <div className="sheet pm-sheet pm-wide">
         <div className="sheet-hd"><h2>權限管理（開發者）</h2><span className="sheet-hd-acts"><button className="mini pri" onClick={onClose}>關閉</button></span></div>
         <p className="src-note" style={{ margin: '0 0 8px', lineHeight: 1.6 }}>
-          一張表睇晒 {staff ? staff.length : '…'} 個帳號 × {ITEMS.length} 個項目，按類別分組，撳組名可摺疊／展開。摺疊後每組一欄，揀一格即全組一次過設定；展開後可逐人修改。「公共地區主管」＝可以睇到公共地區嘅樓層主管。有綠點＝你手動改過（唔跟角色預設）。你本人嗰行不可修改。
+          一張表查看全部 {staff ? staff.length : '…'} 個帳號 × {ITEMS.length} 個項目，按類別分組，點按組名可摺疊／展開。摺疊後每組一欄，選擇一格即可一次設定全組；展開後可逐人修改。「公共地區主管」＝可以查看公共地區的樓層主管。有綠點＝您曾手動修改（不跟隨角色預設）。您本人的一行不可修改。
         </p>
         <div className="pm-tools">
           <input className="search-inp" placeholder="搜尋姓名或員工編號" value={q} onChange={e => setQ(e.target.value)} />
@@ -120,7 +120,7 @@ export default function PermAdmin({ session, onClose }) {
                               const onlyMe = g.members.every(m => m.emp_id === session.key)
                               return (
                                 <td key={g.key} className={'pm-c pm-sumc lv-' + e + (onlyMe ? ' me' : '')}>
-                                  <select value="" disabled={onlyMe || busy === g.key + it.id} onChange={ev => ev.target.value && setGroup(g, it.id, ev.target.value === '__d' ? '' : ev.target.value)} title={e === 'mix' ? '全組唔一致：' + lv.map(x => LEVEL_LABEL[x]).join('／') : LEVEL_LABEL[e]}>
+                                  <select value="" disabled={onlyMe || busy === g.key + it.id} onChange={ev => ev.target.value && setGroup(g, it.id, ev.target.value === '__d' ? '' : ev.target.value)} title={e === 'mix' ? '全組不一致：' + lv.map(x => LEVEL_LABEL[x]).join('／') : LEVEL_LABEL[e]}>
                                     <option value="">{e === 'mix' ? '混合' : LEVEL_LABEL[e]}（全組設定…）</option>
                                     {optsOf(it).map(l => <option key={l} value={l}>全組設為：{LEVEL_LABEL[l]}</option>)}
                                     <option value="__d">全組還原預設</option>
@@ -137,7 +137,7 @@ export default function PermAdmin({ session, onClose }) {
             </table>
           </div>
         )}
-        <div className="pm-legend"><span className="lv-edit">改＝可編輯</span><span className="lv-add">增＝可新增</span><span className="lv-view">看＝只可查看</span><span className="lv-none">無＝睇唔到</span><span className="lv-mix">混＝全組唔一致</span></div>
+        <div className="pm-legend"><span className="lv-edit">改＝可編輯</span><span className="lv-add">增＝可新增</span><span className="lv-view">看＝只可查看</span><span className="lv-none">無＝不可查看</span><span className="lv-mix">混＝全組不一致</span></div>
       </div>
     </div>
   )

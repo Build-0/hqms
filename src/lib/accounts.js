@@ -50,7 +50,7 @@ export const ITEMS = [
   { id: 'pa_training', group: '公共地區', label: '機器培訓' },
 ]
 export const LEVEL_LABEL = { none: '無', view: '查看', add: '新增', edit: '編輯' }
-// 角色預設（未有逐項設定時）
+// 角色預設（尚無逐項設定時）
 export function itemDefault(s, id) {
   if (!s) return 'edit'
   if (id === 'uniform' || id === 'writeoff' || id === 'roomsale') return s.dev ? 'edit' : 'none'   // 開發中：預設只有開發者可入

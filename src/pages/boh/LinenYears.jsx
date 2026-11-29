@@ -10,7 +10,7 @@ const hk = n => (n == null || n === '' ? '—' : 'HKD ' + Number(n).toLocaleStri
 const nmOf = i => [i.name, i.size].filter(Boolean).join(' ') || '（未命名）'
 // 品名 + 細字尺碼
 const NameSz = ({ i }) => (i ? <>{i.name || '（未命名）'}{i.size ? <small style={{ display: 'block', fontSize: '.62em', fontWeight: 500, opacity: .65, marginTop: 2 }}>{i.size}</small> : null}</> : '（已刪除品項）')
-// 報廢金額：報廢數量 × 單價。該年冇入貨價就用同一款最近嘅前一年價錢（再冇就用最近嘅後一年）
+// 報廢金額：報廢數量 × 單價。該年冇進貨價就用同一款最近嘅前一年價錢（再冇就用最近嘅後一年）
 function priceFor(yrs, itemId, year) {
   const p = yrs.filter(r => r.item_id === itemId && r.unit_price != null && Number(r.unit_price) > 0)
   const same = p.find(r => r.year === year)
@@ -23,18 +23,18 @@ function priceFor(yrs, itemId, year) {
 const condValue = (yrs, r) => (r.condemned_qty || 0) * priceFor(yrs, r.item_id, r.year).price
 const emptyRec = (year) => ({ id: null, item_id: '', year, purchase_qty: '', unit_price: '', supplier: '', condemned_qty: '', lost_qty: '', note: '' })
 
-// 布草入口：頂部 Summary + 兩張卡（各款現有數量／入貨紀錄）
+// 布草入口：頂部 Summary + 兩張卡（各款現有數量／進貨紀錄）
 export function LinenHome({ items, yrs, onPick }) {
   const [metas] = useYearMeta()
   const years = [...new Set([...yrs.map(r => r.year), ...Object.keys(metas).map(Number)])].sort((a, b) => b - a)
   const sum = k => yrs.reduce((a, r) => a + (r[k] || 0), 0)
   const money = yrs.reduce((a, r) => a + (r.purchase_qty || 0) * (Number(r.unit_price) || 0), 0)
-  const tiles = [['總入貨', sum('purchase_qty').toLocaleString() + ' 件', 'HKD ' + Math.round(money).toLocaleString()], ['總報廢', sum('condemned_qty').toLocaleString() + ' 件', '約 HKD ' + Math.round(yrs.reduce((a, r) => a + condValue(yrs, r), 0)).toLocaleString()], ['盤點遺失', sum('lost_qty').toLocaleString() + ' 件', '約 HKD ' + Math.round(yrs.reduce((a, r) => a + (r.lost_qty || 0) * priceFor(yrs, r.item_id, r.year).price, 0)).toLocaleString()]]
+  const tiles = [['總進貨', sum('purchase_qty').toLocaleString() + ' 件', 'HKD ' + Math.round(money).toLocaleString()], ['總報廢', sum('condemned_qty').toLocaleString() + ' 件', '約 HKD ' + Math.round(yrs.reduce((a, r) => a + condValue(yrs, r), 0)).toLocaleString()], ['盤點遺失', sum('lost_qty').toLocaleString() + ' 件', '約 HKD ' + Math.round(yrs.reduce((a, r) => a + (r.lost_qty || 0) * priceFor(yrs, r.item_id, r.year).price, 0)).toLocaleString()]]
   const cards = [
     ['stock', '各款現有數量', 'bed', '#3a8fb5', `${items.length} 款`],
     ['base', '客房基數', 'hotel', '#2f8f9d', '820 間房 · 10 層'],
     ['price', '價錢對比', 'tag', '#d9822b', '各年單價＋供應商'],
-    ['rec', '入貨紀錄', 'calendar', '#8a5fa8', years.length ? `${years[years.length - 1]}–${years[0]} 年` : '未有紀錄'],
+    ['rec', '進貨紀錄', 'calendar', '#8a5fa8', years.length ? `${years[years.length - 1]}–${years[0]} 年` : '尚無紀錄'],
   ]
   return (
     <>
@@ -56,7 +56,7 @@ export function LinenHome({ items, yrs, onPick }) {
   )
 }
 
-// 每年一份附件＋說明（唔屬於個別品項，例如入貨單、對數紙、發生咗乜嘢）
+// 每年一份附件＋說明（唔屬於個別品項，例如進貨單、對數紙、發生咗乜嘢）
 function useYearMeta() {
   const [metas, setMetas] = useState({})
   const load = () => api.dbSelect('uni_linen_year_meta', { order: 'year' }).then(r => setMetas(Object.fromEntries(r.map(x => [x.year, x])))).catch(() => {})
@@ -64,7 +64,7 @@ function useYearMeta() {
   return [metas, load]
 }
 
-// 入貨紀錄：每個年份一張卡
+// 進貨紀錄：每個年份一張卡
 export function LinenRec({ yrs, edit, onPick, onAdd }) {
   const [metas] = useYearMeta()
   const years = [...new Set(yrs.map(r => r.year))].sort((a, b) => b - a)
@@ -74,10 +74,10 @@ export function LinenRec({ yrs, edit, onPick, onAdd }) {
     const sup = [...new Set(rs.filter(r => r.purchase_qty).map(r => r.supplier).filter(Boolean))].join('、')
     return { q, sup }
   }
-  const cards = years.map(y => { const t = stat(y); const na = (metas[y]?.attachments || []).length; const pin = na ? <><br /><span className="lin-sup">📎 {na} 個附件</span></> : null; return [y, y + ' 年', 'calendar', '#8a5fa8', t.q ? <>入貨 {t.q.toLocaleString()} 件{t.sup ? <><br /><span className="lin-sup">{t.sup}</span></> : null}{pin}</> : <><span className="lin-sup none">無入貨</span><br />只有盤點／報廢{pin}</>] })
+  const cards = years.map(y => { const t = stat(y); const na = (metas[y]?.attachments || []).length; const pin = na ? <><br /><span className="lin-sup">📎 {na} 個附件</span></> : null; return [y, y + ' 年', 'calendar', '#8a5fa8', t.q ? <>進貨 {t.q.toLocaleString()} 件{t.sup ? <><br /><span className="lin-sup">{t.sup}</span></> : null}{pin}</> : <><span className="lin-sup none">無進貨</span><br />只有盤點／報廢{pin}</>] })
   return (
     <>
-      <ToolBar label="布草入貨紀錄" />
+      <ToolBar label="布草進貨紀錄" />
       <Ordered okey="linen_yrs" items={cards} idOf={x => String(x[0])} labelOf={x => x[1]}>{list => (
         <div className="home-grid lin-grid">
           {list.map(([k, t, ic, co, sub]) => (
@@ -99,7 +99,7 @@ export function LinenRec({ yrs, edit, onPick, onAdd }) {
   )
 }
 
-// 某一年嘅布草紀錄：入貨數量、當時單價、供應商、報廢、盤點遺失
+// 某一年嘅布草紀錄：進貨數量、當時單價、供應商、報廢、盤點遺失
 export function LinenYear({ year, items, yrs, edit, ys, setYs, reload }) {
   const [metas, loadMeta] = useYearMeta()
   const meta = metas[year] || { year, attachments: [], note: '' }
@@ -126,7 +126,7 @@ export function LinenYear({ year, items, yrs, edit, ys, setYs, reload }) {
   const n = v => (v === '' || v == null ? null : Number(v))
   async function save() {
     const e = ys
-    if (!e.item_id) return toast('請揀品項')
+    if (!e.item_id) return toast('請選擇品項')
     const row = { item_id: e.item_id, year, purchase_qty: n(e.purchase_qty), unit_price: n(e.unit_price), currency: 'HKD', supplier: (e.supplier || '').trim(), condemned_qty: n(e.condemned_qty), lost_qty: n(e.lost_qty), note: (e.note || '').trim() }
     try {
       if (e.id) await api.dbUpdate('uni_linen_yr', e.id, row); else await api.dbUpsert('uni_linen_yr', row, 'item_id,year')
@@ -142,29 +142,29 @@ export function LinenYear({ year, items, yrs, edit, ys, setYs, reload }) {
   return (
     <>
       <ToolBar label={`${year} 年 · 布草紀錄`} />
-      <p className="pa-stat">入貨 {tq.toLocaleString()} 件　·　當時金額 {hk(Math.round(tc))}　·　報廢 {td.toLocaleString()} 件　·　報廢金額約 {hk(Math.round(tdv))}</p>
+      <p className="pa-stat">進貨 {tq.toLocaleString()} 件　·　當時金額 {hk(Math.round(tc))}　·　報廢 {td.toLocaleString()} 件　·　報廢金額約 {hk(Math.round(tdv))}</p>
       <div className="card" style={{ margin: '10px 4px' }}>
-        <div style={{ fontWeight: 700, marginBottom: 4 }}>📎 {year} 年入貨附件／說明</div>
-        {(meta.attachments || []).length === 0 && !edit && !meta.note && <p className="src-note">未有附件或說明。</p>}
+        <div style={{ fontWeight: 700, marginBottom: 4 }}>📎 {year} 年進貨附件／說明</div>
+        {(meta.attachments || []).length === 0 && !edit && !meta.note && <p className="src-note">尚無附件或說明。</p>}
         <AttList list={meta.attachments || []} onDel={edit ? k => saveMeta({ attachments: meta.attachments.filter((_, n) => n !== k) }) : undefined} />
         {edit ? (
           <>
-            <label className="btn ghost sm-quiet" style={{ display: 'inline-block', cursor: 'pointer', textAlign: 'center' }}>{upBusy ? '上傳緊…' : '＋ 加附件'}<input type="file" multiple hidden disabled={upBusy} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) addFiles(fl) }} /></label>
-            <div className="f-row" style={{ marginTop: 8 }}><label>說明（呢年發生咗乜嘢）</label>
-              <textarea rows={3} value={noteDraft ?? meta.note ?? ''} onChange={e => setNoteDraft(e.target.value)} onBlur={() => { if (noteDraft != null && noteDraft !== (meta.note || '')) saveMeta({ note: noteDraft }).then(() => setNoteDraft(null)); else setNoteDraft(null) }} placeholder="例如：點解呢年入貨、換咗供應商、報廢原因…" style={{ width: '100%' }} /></div>
+            <label className="btn ghost sm-quiet" style={{ display: 'inline-block', cursor: 'pointer', textAlign: 'center' }}>{upBusy ? '上傳中…' : '＋ 加附件'}<input type="file" multiple hidden disabled={upBusy} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) addFiles(fl) }} /></label>
+            <div className="f-row" style={{ marginTop: 8 }}><label>說明（本年度情況）</label>
+              <textarea rows={3} value={noteDraft ?? meta.note ?? ''} onChange={e => setNoteDraft(e.target.value)} onBlur={() => { if (noteDraft != null && noteDraft !== (meta.note || '')) saveMeta({ note: noteDraft }).then(() => setNoteDraft(null)); else setNoteDraft(null) }} placeholder="例如：本年度進貨原因、更換供應商、報廢原因…" style={{ width: '100%' }} /></div>
           </>
         ) : (meta.note ? <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0', fontSize: 14 }}>{meta.note}</p> : null)}
       </div>
-      {tq === 0 && rs.length > 0 && <p className="src-note" style={{ margin: '10px 4px', fontWeight: 600 }}>{year} 年冇買過布草，所以冇供應商同單價，只有盤點遺失／報廢紀錄。</p>}
-      {rs.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>呢一年未有紀錄。{edit ? '撳右下角「＋」新增。' : ''}</p>}
+      {tq === 0 && rs.length > 0 && <p className="src-note" style={{ margin: '10px 4px', fontWeight: 600 }}>{year} 年沒有採購布草，因此沒有供應商與單價，僅有盤點遺失／報廢紀錄。</p>}
+      {rs.length === 0 && <p className="src-note" style={{ margin: '14px 4px' }}>本年度尚無紀錄。{edit ? '按右下角「＋」新增。' : ''}</p>}
       <Ordered okey="linen_items" items={sorted} idOf={r => r.item_id} labelOf={r => byId[r.item_id]?.name || '（已刪除品項）'}>{ord => (
       <div className="pa-grid pa-grid-an">
         {ord.map(r => (
           <div className="pa-sq pa-an" key={r.id} role="button" tabIndex={0} onClick={() => edit && setYs({ ...r })} style={edit ? undefined : { cursor: 'default' }}>
-            <span className="pa-sq-top">{r.purchase_qty ? <span className={'lin-sup' + (r.supplier ? '' : ' empty')}>{r.supplier || (edit ? '＋ 填供應商' : '未填供應商')}</span> : <span className="lin-sup none">呢年無入貨</span>}</span>
+            <span className="pa-sq-top">{r.purchase_qty ? <span className={'lin-sup' + (r.supplier ? '' : ' empty')}>{r.supplier || (edit ? '＋ 填供應商' : '未填供應商')}</span> : <span className="lin-sup none">本年度沒有進貨</span>}</span>
             <b className="pa-sq-name"><NameSz i={byId[r.item_id]} /></b>
             <span className="pa-sq-post">
-              {r.purchase_qty ? <span className="st-qty">{r.purchase_qty.toLocaleString()}<small> 件入貨</small></span> : null}
+              {r.purchase_qty ? <span className="st-qty">{r.purchase_qty.toLocaleString()}<small> 件進貨</small></span> : null}
               {r.unit_price != null && <span className="pa-sub">單價 {hk(r.unit_price)}{r.purchase_qty ? ' · 共 ' + hk(Math.round(r.purchase_qty * r.unit_price)) : ''}</span>}
               {r.condemned_qty != null && <span className="pa-hrs">報廢 {r.condemned_qty.toLocaleString()} 件{(() => { const p = priceFor(yrs, r.item_id, r.year); return p.price && r.condemned_qty ? ` · 約 ${hk(Math.round(r.condemned_qty * p.price))}${p.from !== r.year ? `（按 ${p.from} 年單價）` : ''}` : '' })()}</span>}
               {r.lost_qty != null && <span className="pa-hrs">盤點遺失 {r.lost_qty.toLocaleString()} 件{(() => { const p = priceFor(yrs, r.item_id, r.year); return p.price && r.lost_qty ? ` · 約 ${hk(Math.round(r.lost_qty * p.price))}` : '' })()}</span>}
@@ -181,18 +181,18 @@ export function LinenYear({ year, items, yrs, edit, ys, setYs, reload }) {
             <div className="sheet-hd"><h2>{year} 年紀錄</h2><span className="sheet-hd-acts"><button className="mini" onClick={() => setYs(null)}>取消</button><button className="mini pri" onClick={save}>儲存</button></span></div>
             <div className="f-row"><label>品項</label>
               <select value={ys.item_id} disabled={!!ys.id} onChange={e => setYs({ ...ys, item_id: e.target.value })}>
-                <option value="">揀品項…</option>
+                <option value="">選擇品項…</option>
                 {items.map(i => <option key={i.id} value={i.id}>{nmOf(i)}</option>)}
               </select></div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {F('purchase_qty', '入貨數量')}{F('unit_price', '當時單價（HKD）')}
+              {F('purchase_qty', '進貨數量')}{F('unit_price', '當時單價（HKD）')}
               <div className="f-row" style={{ flex: '1 1 100%' }}><label>供應商</label>
                 <input list="lin-sup" placeholder="自己打供應商名" value={ys.supplier || ''} onChange={e => setYs({ ...ys, supplier: e.target.value })} />
                 <datalist id="lin-sup">{[...new Set(yrs.map(r => r.supplier).filter(Boolean))].map(x => <option key={x} value={x} />)}</datalist></div>
               {F('condemned_qty', '報廢數量')}{F('lost_qty', '盤點遺失數量')}
             </div>
             <div className="f-row"><label>備註</label><input value={ys.note || ''} onChange={e => setYs({ ...ys, note: e.target.value })} /></div>
-            {ys.id && <button className="btn danger sm-quiet" onClick={del}>刪除呢條紀錄</button>}
+            {ys.id && <button className="btn danger sm-quiet" onClick={del}>刪除此紀錄</button>}
           </div>
         </div>
       )}
@@ -202,7 +202,7 @@ export function LinenYear({ year, items, yrs, edit, ys, setYs, reload }) {
 
 export { emptyRec }
 
-// 價錢對比：每款布草喺有入貨嘅年份（2019、2024、2025、2026…）嘅單價同供應商並排
+// 價錢對比：每款布草喺有進貨嘅年份（2019、2024、2025、2026…）嘅單價同供應商並排
 export function LinenPrice({ items, yrs }) {
   const years = [...new Set(yrs.filter(r => r.unit_price > 0).map(r => r.year))].sort((a, b) => a - b)
   const supOf = y => [...new Set(yrs.filter(r => r.year === y && r.unit_price > 0).map(r => r.supplier).filter(Boolean))].join('、')
@@ -212,7 +212,7 @@ export function LinenPrice({ items, yrs }) {
   return (
     <>
       <ToolBar label="布草價錢對比（HKD／件）" />
-      {rows.length === 0 ? <p className="src-note" style={{ margin: '14px 4px' }}>未有單價紀錄。</p> : (
+      {rows.length === 0 ? <p className="src-note" style={{ margin: '14px 4px' }}>尚無單價紀錄。</p> : (
         <div style={{ overflowX: 'auto', margin: '10px 0' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 14 }}>
             <thead>
@@ -240,7 +240,7 @@ export function LinenPrice({ items, yrs }) {
           </table>
         </div>
       )}
-      <p className="src-note" style={{ margin: '4px 4px 14px' }}>綠色粗體＝呢款最平嘅一年；首尾變化＝最新價對比最早價（▲升價紅色、▼減價綠色）。只列有入貨價嘅年份。</p>
+      <p className="src-note" style={{ margin: '4px 4px 14px' }}>綠色粗體＝該款式單價最低的年份；首尾變化＝最新價對比最早價（▲漲價紅色、▼降價綠色）。只列出有進貨價的年份。</p>
     </>
   )
 }
@@ -296,7 +296,7 @@ export function LinenBase({ items, edit, onSaved }) {
           </div>
         ))}
       </div>
-      {rest.length > 0 && <p className="src-note" style={{ margin: '12px 4px' }}>未設基數：{rest.map(i => i.name).join('、')}。{edit ? '撳右下角「＋」加入。' : ''}</p>}
+      {rest.length > 0 && <p className="src-note" style={{ margin: '12px 4px' }}>未設基數：{rest.map(i => i.name).join('、')}。{edit ? '按右下角「＋」加入。' : ''}</p>}
       {edit && <button className="fab" onClick={() => setSh({ id: '', name: '', base_floor: '' })}>＋</button>}
       {sh && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setSh(null) }}>
@@ -309,7 +309,7 @@ export function LinenBase({ items, edit, onSaved }) {
                   if (!sh.name.trim()) return toast('請填款式名稱')
                   await api.dbInsert('uni_items', { cat: '布草', grp: '', name: sh.name.trim(), size: '', qty: 0, min_qty: 0, base_floor: n, sort_order: items.length + 100 })
                 } else {
-                  if (!sh.id) return toast('請揀款式')
+                  if (!sh.id) return toast('請選擇款式')
                   await api.dbUpdate('uni_items', sh.id, { base_floor: n, base_scope: (sh.base_scope || '').trim() || null, base_floors: (sh.base_scope || '').trim() ? scopeOf({ base_scope: sh.base_scope }).n : null })
                 }
                 toast('已儲存'); setSh(null); onSaved()
@@ -317,15 +317,15 @@ export function LinenBase({ items, edit, onSaved }) {
             }}>儲存</button></span></div>
             <div className="f-row"><label>款式</label>
               <select value={sh.id} disabled={list.some(i => i.id === sh.id)} onChange={e => setSh({ ...sh, id: e.target.value })}>
-                <option value="">揀款式…</option>
+                <option value="">選擇款式…</option>
                 {rest.map(i => <option key={i.id} value={i.id}>{[i.name, i.size].filter(Boolean).join(' ')}</option>)}
                 {list.some(i => i.id === sh.id) && list.filter(i => i.id === sh.id).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
                 <option value="__new">＋ 全新款式（自己打名）</option>
               </select></div>
             {sh.id === '__new' && <div className="f-row"><label>款式名稱</label><input value={sh.name} onChange={e => setSh({ ...sh, name: e.target.value })} placeholder="例：加床床單" /></div>}
             <div className="f-row"><label>一層基數（件）{Number(sh.base_floor) > 0 ? `　${scopeOf(sh).txt} = ${(Number(sh.base_floor) * scopeOf(sh).n).toLocaleString()}` : ''}</label><input inputMode="numeric" value={sh.base_floor} onChange={e => setSh({ ...sh, base_floor: e.target.value })} /></div>
-            <div className="f-row"><label>適用樓層（冇填＝全部 10 層）</label><input value={sh.base_scope || ''} onChange={e => setSh({ ...sh, base_scope: e.target.value })} placeholder="例：3　或　4-10　或　11-12" /></div>
-            {list.some(i => i.id === sh.id) && <button className="btn danger sm-quiet" onClick={async () => { try { await api.dbUpdate('uni_items', sh.id, { base_floor: null }); toast('已移除基數'); setSh(null); onSaved() } catch (ex) { toast(ex.message) } }}>移除呢款基數</button>}
+            <div className="f-row"><label>適用樓層（留空＝全部 10 層）</label><input value={sh.base_scope || ''} onChange={e => setSh({ ...sh, base_scope: e.target.value })} placeholder="例：3　或　4-10　或　11-12" /></div>
+            {list.some(i => i.id === sh.id) && <button className="btn danger sm-quiet" onClick={async () => { try { await api.dbUpdate('uni_items', sh.id, { base_floor: null }); toast('已移除基數'); setSh(null); onSaved() } catch (ex) { toast(ex.message) } }}>移除此款基數</button>}
           </div>
         </div>
       )}

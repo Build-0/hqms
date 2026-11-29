@@ -88,7 +88,7 @@ export default function Bins({ d, edit, reload, reg, onClose, onEditTool, cat = 
     } catch (ex) { toast('更改失敗：' + ex.message) }
   }
   async function delArea(a) {
-    if (!window.confirm(`刪除位置「${aName(a)}」同佢嘅${cat}數量記錄？`)) return
+    if (!window.confirm(`刪除位置「${aName(a)}」及其${cat}數量記錄？`)) return
     try { await api.dbDelete('bin_areas', a.id); setRows(p => p.filter(r => r.area_id !== a.id)); reload() } catch (ex) { toast('刪除失敗：' + ex.message) }
   }
 
@@ -129,7 +129,7 @@ export default function Bins({ d, edit, reload, reg, onClose, onEditTool, cat = 
         <div className="bn-hd">
           {m && <Thumb src={img(m.id)} fallback={ICO} size={72} zoom />}
           <div><b>{isArea ? aName(a) : m.name}</b>
-            <small>{isArea ? `${KIND[a.kind]}${a.kind === 'use' ? '' : '（唔計入使用中）'} ・ 共 ${areaTot(a.id)} 個${a.broken ? ` ・ 故障 ${a.broken}` : ''}` : `使用中 ${modelUse(m.id)} ・ 倉 ${modelStore(m.id)} ・ 停用 ${modelOff(m.id)} ・ 合共 ${modelAll(m.id)}`}</small></div>
+            <small>{isArea ? `${KIND[a.kind]}${a.kind === 'use' ? '' : '（不計入使用中）'} ・ 共 ${areaTot(a.id)} 個${a.broken ? ` ・ 故障 ${a.broken}` : ''}` : `使用中 ${modelUse(m.id)} ・ 倉 ${modelStore(m.id)} ・ 停用 ${modelOff(m.id)} ・ 合共 ${modelAll(m.id)}`}</small></div>
         </div>
         <div className="bn-list">
           {list.map(x => (
@@ -140,7 +140,7 @@ export default function Bins({ d, edit, reload, reg, onClose, onEditTool, cat = 
             </div>
           ))}
         </div>
-        {list.length === 0 && <div className="note">{isArea ? `呢個位置暫時冇${cat}` : '呢款暫時冇放喺任何位置'}</div>}
+        {list.length === 0 && <div className="note">{isArea ? `此位置暫時沒有${cat}` : '此款式暫時未放置在任何位置'}</div>}
         {isArea && (
           <div className="bn-box" style={{ marginTop: 12 }}>
             <div className="bn-row" style={{ padding: 0, border: 0 }}>
@@ -289,11 +289,11 @@ export default function Bins({ d, edit, reload, reg, onClose, onEditTool, cat = 
                   <div className="bn-seg">{GRPS.map(g => <button key={g} type="button" className={nf.grp === g ? 'on' : ''} onClick={() => setNf({ ...nf, grp: g })}>{g}</button>)}</div>
                 </>
               )}
-              <div className="bn-cap" style={{ marginTop: 10 }}>呢個位置嘅類型</div>
+              <div className="bn-cap" style={{ marginTop: 10 }}>此位置的類型</div>
               <div className="bn-seg">{Object.entries(KIND).map(([k, v]) => <button key={k} type="button" className={nf.kind === k ? 'on' : ''} onClick={() => setNf({ ...nf, kind: k })}>{v}</button>)}</div>
               <button className="btn" style={{ marginTop: 12 }} onClick={addArea}>＋ 新增位置</button>
             </div>
-            <div className="bn-cap" style={{ margin: '14px 2px 6px' }}>現有位置（撳一下可更改類型或刪除）</div>
+            <div className="bn-cap" style={{ margin: '14px 2px 6px' }}>現有位置（點按可更改類型或刪除）</div>
             <div className="bn-tabs">
               {[['all', '全部'], ['use', '使用中'], ['store', '倉'], ['off', '停用']].map(([k, t]) => (
                 <button key={k} className={mk === k ? 'on' : ''} onClick={() => setMk(k)}>{t}（{k === 'all' ? areas.length : areas.filter(a => a.kind === k).length}）</button>
@@ -316,12 +316,12 @@ export default function Bins({ d, edit, reload, reg, onClose, onEditTool, cat = 
                         </>
                       )}
                       <div className="bn-seg">{Object.entries(KIND).map(([k, v]) => <button key={k} type="button" className={a.kind === k ? 'on' : ''} onClick={() => a.kind !== k && setKind(a, k)}>{v}</button>)}</div>
-                      <button type="button" className="btn danger" style={{ marginTop: 8 }} onClick={() => delArea(a)}>刪除呢個位置</button>
+                      <button type="button" className="btn danger" style={{ marginTop: 8 }} onClick={() => delArea(a)}>刪除此位置</button>
                     </div>
                   )}
                 </div>
               ))}
-              {areas.filter(a => mk === 'all' || a.kind === mk).length === 0 && <div className="note">冇符合嘅位置</div>}
+              {areas.filter(a => mk === 'all' || a.kind === mk).length === 0 && <div className="note">沒有符合的位置</div>}
             </div>
             <button className="btn ghost" onClick={() => setMgr(false)}>完成</button>
           </div>

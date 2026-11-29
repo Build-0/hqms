@@ -86,7 +86,7 @@ export default function RoomSale({ edit }) {
           </div>
         )}</Ordered>
       )}
-      {!showCards && list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{items.length ? '冇符合嘅品項。' : '暫時未有品項。'}{edit && !items.length ? '撳右下角「＋」新增。' : ''}</p>}
+      {!showCards && list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{items.length ? '沒有符合的品項。' : '暫時沒有品項。'}{edit && !items.length ? '按右下角「＋」新增。' : ''}</p>}
       {!showCards && groups.map(g => (
         <div key={g.g}>
           {hasGroups && (searching || !cat) && <div className="bh-grp">{g.g}<span>{g.items.length}</span></div>}

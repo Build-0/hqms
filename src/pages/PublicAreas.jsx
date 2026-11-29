@@ -47,7 +47,7 @@ export default function PublicAreas({ session }) {
   const [view, setView] = useState(null)       // null 選單／roster／board／tasks
   const [d, setD] = useState(null)
   const [lastRec, setLastRec] = useState('')       // 年度清潔最近一次清潔紀錄日期
-  const [nextPlan, setNextPlan] = useState('')     // 未有紀錄時：最近一個計劃清潔日期
+  const [nextPlan, setNextPlan] = useState('')     // 尚無紀錄時：最近一個計劃清潔日期
   const [err, setErr] = useState('')
   const [en, setEn] = useState(() => { try { return localStorage.getItem('pa_lang') === 'en' } catch { return false } })
   // 語言喺「設定」撳：設定視窗寫入 localStorage 再發出 pa-lang 事件
@@ -151,7 +151,7 @@ function Roster({ d, load, log, staffOf, canEdit }) {
 
   const reportData = () => ({
     filterText: tr('在職員工', 'Active staff'),
-    cols: [tr('崗位', 'Post'), tr('姓名', 'Name'), tr('類別', 'Type'), tr('性別', 'Gender'), tr('國籍', 'Nationality'), tr('上崗日期', 'In post since'), tr('上班—收工', 'Shift'), tr('工時 總／淨', 'Hours total / net'), tr('主要負責區域', 'Main area')],
+    cols: [tr('崗位', 'Post'), tr('姓名', 'Name'), tr('類別', 'Type'), tr('性別', 'Gender'), tr('國籍', 'Nationality'), tr('上崗日期', 'In post since'), tr('上班—下班', 'Shift'), tr('工時 總／淨', 'Hours total / net'), tr('主要負責區域', 'Main area')],
     groups: groups.map(g => ({ name: grpName(en, g.g), rows: g.items.map(p => {
       const s = staffOf(p.staff_id) || {}; const h = hrs(p)
       return { photo: s.photo || '', cells: [codeLabel(en, p.code), s.name || '—', s.kind ? (en ? KIND_EN[s.kind] : s.kind) + (s.position ? ' · ' + (en ? POS_EN[s.position] || s.position : s.position) : '') : '—', gLabel(s.gender) || '—', (en ? NAT_EN[s.nationality] : s.nationality) || '—', p.since ? `${p.since}\n${tenure(en, p.since)}` : '—', p.start_time && p.end_time ? `${p.start_time}‑${p.end_time}` : '—', h ? `${num(h.gross)} / ${num(h.net)}` : '—', areaOf(en, p) || '—'] }
@@ -260,10 +260,10 @@ function Roster({ d, load, log, staffOf, canEdit }) {
             {!edit.post_id && <div className="f-row"><label>{tr('崗位編號', 'Post code')}</label><input value={edit.code} onChange={e => setEdit({ ...edit, code: e.target.value })} /></div>}
             <div className="f-row"><label>{tr('分類', 'Group')}</label>
               <select value={edit.grp} onChange={e => setEdit({ ...edit, grp: e.target.value })}>{[...GRPS, '替補'].map(g => <option key={g} value={g}>{grpName(en, g)}</option>)}</select></div>
-            <div className="f-row"><label>{tr('上崗日期（由幾時開始做呢個崗位）', 'In this post since')}{edit.since ? ` · ${tenure(en, edit.since)}` : ''}</label><input type="date" value={edit.since || ''} onChange={e => setEdit({ ...edit, since: e.target.value })} /></div>
+            <div className="f-row"><label>{tr('上崗日期（何時開始擔任此崗位）', 'In this post since')}{edit.since ? ` · ${tenure(en, edit.since)}` : ''}</label><input type="date" value={edit.since || ''} onChange={e => setEdit({ ...edit, since: e.target.value })} /></div>
             <div style={{ display: 'flex', gap: 10 }}>
               <div className="f-row" style={{ flex: 1 }}><label>{tr('上班', 'Start')}</label><input type="time" value={edit.start_time} onChange={e => setEdit({ ...edit, start_time: e.target.value })} /></div>
-              <div className="f-row" style={{ flex: 1 }}><label>{tr('收工', 'End')}</label><input type="time" value={edit.end_time} onChange={e => setEdit({ ...edit, end_time: e.target.value })} /></div>
+              <div className="f-row" style={{ flex: 1 }}><label>{tr('下班', 'End')}</label><input type="time" value={edit.end_time} onChange={e => setEdit({ ...edit, end_time: e.target.value })} /></div>
             </div>
             <div className="f-row"><label>{tr('休息時間', 'Break')}</label><input value={edit.break_text} onChange={e => setEdit({ ...edit, break_text: e.target.value })} placeholder="13:00–13:30, 18:30–19:00" /></div>
             <div className="f-row"><label>{tr('負責區域（中文）', 'Area (Chinese)')}</label><input value={edit.work_area} onChange={e => setEdit({ ...edit, work_area: e.target.value })} /></div>
@@ -383,7 +383,7 @@ function Annual({ log, canEdit, who }) {
       <ToolBar label={tr(`共 ${list.length} 項`, `${list.length} items`)}><ExportBtn onClick={() => setReport(true)} /></ToolBar>
       <div className="bh-grp">{catName(cat)}<span>{list.length}</span></div>
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>{tr('讀取失敗：', 'Failed to load: ')}{err}</p></div>}
-      {list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{tr('暫時未有項目。', 'No items yet.')}{canEdit ? tr('撳右下角「＋」新增。', ' Tap “＋” to add.') : ''}</p>}
+      {list.length === 0 && !err && <p className="src-note" style={{ margin: '14px 4px' }}>{tr('暫時沒有項目。', 'No items yet.')}{canEdit ? tr('按右下角「＋」新增。', ' Tap “＋” to add.') : ''}</p>}
       <div className="pa-grid pa-grid-an">
         {list.map(r => (
           <div className="pa-sq pa-an" key={r.id} role="button" tabIndex={0} onClick={() => canEdit && setEdit({ ...r, plan_date: r.plan_date || '', end_date: r.end_date || '' })} style={canEdit ? undefined : { cursor: 'default' }}>
@@ -429,7 +429,7 @@ function Annual({ log, canEdit, who }) {
               try {
                 const [a, b, c] = await zhToEn([edit.title, edit.method, edit.notes])
                 setEdit({ ...edit, title_en: a, method_en: b, notes_en: c }); toast(tr('已翻譯，請檢查', 'Translated — please check'))
-              } catch (ex) { toast(ex.message === 'NOSUPPORT' ? tr('呢個瀏覽器唔支援自動翻譯：請用電腦版 Chrome，或者叫 Claude 幫你翻', 'Auto-translate not supported in this browser: use desktop Chrome') : tr('翻譯失敗：', 'Translate failed: ') + ex.message) }
+              } catch (ex) { toast(ex.message === 'NOSUPPORT' ? tr('此瀏覽器不支援自動翻譯：請使用電腦版 Chrome，或請 Claude 協助翻譯', 'Auto-translate not supported in this browser: use desktop Chrome') : tr('翻譯失敗：', 'Translate failed: ') + ex.message) }
               setTbusy(false)
             }}>{tbusy ? tr('翻譯中…', 'Translating…') : '🌐 ' + tr('自動翻譯成英文', 'Auto-translate to English')}</button>
             <div className="f-row"><label>{tr('項目（英文）', 'Item (English)')}</label><input value={edit.title_en || ''} onChange={e => setEdit({ ...edit, title_en: e.target.value })} /></div>
@@ -455,7 +455,7 @@ function Annual({ log, canEdit, who }) {
               </div>
             )}
             <div className="pa-sep">{tr('過往紀錄', 'Past records')}</div>
-            {logs.filter(l => l.annual_id === rec.id).length === 0 && <p className="src-note" style={{ margin: '8px 4px' }}>{tr('暫時未有紀錄。', 'No records yet.')}</p>}
+            {logs.filter(l => l.annual_id === rec.id).length === 0 && <p className="src-note" style={{ margin: '8px 4px' }}>{tr('暫時沒有紀錄。', 'No records yet.')}</p>}
             {logs.filter(l => l.annual_id === rec.id).map(l => (
               <div className="pa-log pa-log-col" key={l.id}>
                 <div className="pa-log-row">
@@ -654,7 +654,7 @@ function Board({ d, load, log, staffOf, canEdit }) {
             return (
               <div key={p.id} className="sf-page pp-page">
                 <div className="pp-hd"><b>{codeLabel(en, p.code)}</b><span>{s.name || tr('未指派', 'unassigned')}</span></div>
-                <p className="rpt-mut" style={{ margin: '0 0 8px' }}>{tr('上班—收工', 'Shift')} {p.start_time || '—'}–{p.end_time || '—'}{h ? `　·　${tr('總工時', 'Total')} ${num(h.gross)}h　·　${tr('淨工時', 'Net')} ${num(h.net)}h` : ''}{p.break_text ? `　·　${tr('休息', 'Break')} ${p.break_text}` : ''}{areaOf(en, p) ? `　·　${tr('負責區域', 'Area')}：${areaOf(en, p)}` : ''}</p>
+                <p className="rpt-mut" style={{ margin: '0 0 8px' }}>{tr('上班—下班', 'Shift')} {p.start_time || '—'}–{p.end_time || '—'}{h ? `　·　${tr('總工時', 'Total')} ${num(h.gross)}h　·　${tr('淨工時', 'Net')} ${num(h.net)}h` : ''}{p.break_text ? `　·　${tr('休息', 'Break')} ${p.break_text}` : ''}{areaOf(en, p) ? `　·　${tr('負責區域', 'Area')}：${areaOf(en, p)}` : ''}</p>
                 <table className="rpt-t rpt-fixed">
                   <colgroup><col style={{ width: '22%' }} /><col style={{ width: '78%' }} /></colgroup>
                   <thead><tr><th>{tr('時間', 'Time')}</th><th>{tr('任務', 'Task')}</th></tr></thead>

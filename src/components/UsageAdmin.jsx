@@ -46,7 +46,7 @@ export default function UsageAdmin({ onClose }) {
       <div className="sheet pm-sheet">
         <div className="sheet-hd"><h2>使用記錄（開發者）</h2><span className="sheet-hd-acts"><button className="mini pri" onClick={onClose}>關閉</button></span></div>
         <p className="src-note" style={{ margin: '0 0 8px', lineHeight: 1.6 }}>
-          只有開發者睇到。時間為澳門時間。精確嘅「到訪次數／停留時間」由呢個功能上線後開始記{since ? `（最早一筆：${fmtD(since)}）` : ''}；上線之前只可以睇到「最後登入」。撳一個人可以睇佢最近嘅到訪。
+          僅開發者可查看。時間為澳門時間。精確的「到訪次數／停留時間」自此功能上線後開始記錄{since ? `（最早一筆：${fmtD(since)}）` : ''}；上線之前只可查看「最後登入」。點按任何一人可查看其最近的到訪記錄。
         </p>
         {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13 }}>讀取失敗：{err}</p></div>}
         {!rows && <p className="src-note">載入中…</p>}
@@ -61,7 +61,7 @@ export default function UsageAdmin({ onClose }) {
                 <div className="pm-top"><b>{r.name}</b><span>{r.emp_id}</span></div>
                 <div style={{ fontSize: 12.5, lineHeight: 1.8, color: 'var(--sub)' }}>
                   最近：<b style={{ color: 'var(--ink)' }}>{fmtD(lastOf(r))}</b> {lastOf(r) ? `（${ago(lastOf(r))}${r.last_seen ? '' : '·只知登入'}）` : '（從未）'}<br />
-                  {r.visits ? <>到訪 <b>{r.visits}</b> 次 · 用過 <b>{r.days_active}</b> 日 · 總停留 <b>{fmtT(r.total_seconds)}</b> · 近 7 日 <b>{fmtT(r.secs_7d)}</b></> : <>未有精確記錄（部署前只知登入）</>}
+                  {r.visits ? <>到訪 <b>{r.visits}</b> 次 · 用過 <b>{r.days_active}</b> 日 · 總停留 <b>{fmtT(r.total_seconds)}</b> · 近 7 日 <b>{fmtT(r.secs_7d)}</b></> : <>尚無精確記錄（部署前僅知登入時間）</>}
                 </div>
                 {open === r.emp_id && (
                   <div style={{ marginTop: 6, borderTop: '1px solid var(--line)', paddingTop: 6 }}>
@@ -69,7 +69,7 @@ export default function UsageAdmin({ onClose }) {
                       <div key={v.id} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', gap: 8, padding: '2px 0' }}>
                         <span>{fmtD(v.started_at)}</span><span>{fmtT(v.seconds)}</span>
                       </div>
-                    )) : <span style={{ fontSize: 12, color: 'var(--sub)' }}>未有到訪記錄</span>}
+                    )) : <span style={{ fontSize: 12, color: 'var(--sub)' }}>尚無到訪記錄</span>}
                   </div>
                 )}
               </div>

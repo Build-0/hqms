@@ -28,7 +28,7 @@ export function Lightbox({ src, onClose }) {
     <div className="lightbox" onClick={e => { e.stopPropagation(); onClose() }}>
       <div className={'lb-scroll' + (zoom ? ' zoom' : '')} ref={box}><img src={src} alt="" onClick={tap} /></div>
       <button type="button" className="lb-x" aria-label="關閉">✕</button>
-      <span className="lb-tip">{zoom ? '拖動睇細節 · 撳相還原' : '撳相放大'}</span>
+      <span className="lb-tip">{zoom ? '拖動查看細節 · 點按相片還原' : '點按相片放大'}</span>
     </div>, document.body)
 }
 

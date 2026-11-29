@@ -74,7 +74,7 @@ export function ReportModal({ title, sub, onClose, children, landscape: landscap
       const msg = e && e.message ? e.message : String(e)
       // 網頁剛更新過、舊頁面搵唔到新檔案：重新載入最新版本，再試一次
       if (/dynamically imported|Importing a module|Loading chunk/i.test(msg)) {
-        alert('系統剛更新，會自動重新載入最新版本，之後請再撳一次「儲存為 PDF」。')
+        alert('系統剛更新，會自動重新載入最新版本，之後請再按一次「儲存為 PDF」。')
         location.href = location.pathname + '?v=' + Date.now()
         return
       }
@@ -136,15 +136,15 @@ const Bars = ({ rows, color = '#5a6b7d' }) => {
 // ── 房務員清潔評分 ──
 export function ScoresReport({ data }) {
   const { ratedN, totalN, max, levels, dimWeak, follow, people = [] } = data
-  // 先揀範圍（全部／某一分級／未有記錄），預設跟目前畫面的篩選
-  const [lv, setLv] = useState(data.fk && data.fk !== 'all' ? (data.fk === 'none' ? '未有記錄' : data.fk) : '')
+  // 先揀範圍（全部／某一分級／尚無記錄），預設跟目前畫面的篩選
+  const [lv, setLv] = useState(data.fk && data.fk !== 'all' ? (data.fk === 'none' ? '尚無記錄' : data.fk) : '')
   const picked = lv ? people.filter(p => p.level === lv) : []
   if (lv) {
     return (
       <>
         <div className="chips wrap rpt-noprint">
           <button className={`chip ${!lv ? 'on' : ''}`} onClick={() => setLv('')}>全部</button>
-          {[...levels.map(l => l.key), '未有記錄'].map(k => <button key={k} className={`chip ${lv === k ? 'on' : ''}`} onClick={() => setLv(k)}>{k}</button>)}
+          {[...levels.map(l => l.key), '尚無記錄'].map(k => <button key={k} className={`chip ${lv === k ? 'on' : ''}`} onClick={() => setLv(k)}>{k}</button>)}
         </div>
         <p className="rpt-mut">近 30 日 · 範圍：{lv} · 共 {picked.length} 人 · 滿分 {max}</p>
         {picked.length === 0 ? <Empty>沒有符合的人員</Empty> : (
@@ -169,7 +169,7 @@ export function ScoresReport({ data }) {
     <>
       <div className="chips wrap rpt-noprint">
         <button className="chip on" onClick={() => setLv('')}>全部</button>
-        {[...levels.map(l => l.key), '未有記錄'].map(k => <button key={k} className="chip" onClick={() => setLv(k)}>{k}</button>)}
+        {[...levels.map(l => l.key), '尚無記錄'].map(k => <button key={k} className="chip" onClick={() => setLv(k)}>{k}</button>)}
       </div>
       <p className="rpt-mut">近 30 日有記錄 {ratedN} / {totalN} 人 · 滿分 {max}</p>
       <Sub>分數分布</Sub>
