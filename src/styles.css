@@ -1786,6 +1786,13 @@ html.rpt-open #root{visibility:hidden}
 .bh-kind.rep{color:var(--red);border-color:currentColor}
 .bh-kind:disabled{cursor:default;opacity:1}
 /* 工具採購紀錄 */
+/* 有分頁的彈出卡片固定高度，切換分頁時不會忽高忽低 */
+.sheet.sheet-tabs{height:88vh;display:flex;flex-direction:column}
+.sheet-tabs>*{flex-shrink:0}
+.sheet.sheet-tabs>.po-close{margin-top:auto}
+@media (min-width:900px){.sheet.sheet-tabs{height:86vh}}
+html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
+@media (min-width:760px){html.big .sheet.sheet-tabs{height:calc(86vh / var(--zf))}}
 .po-seg{margin:0 0 12px}
 .po-name{margin:0 0 8px;font-size:15px;font-weight:800}
 .po-box{margin-bottom:10px}

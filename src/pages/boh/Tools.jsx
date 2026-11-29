@@ -146,13 +146,13 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
 
       {form && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) closeForm() }}>
-          <div className="sheet">
+          <div className={form.id ? 'sheet sheet-tabs' : 'sheet'}>
             <h2>{form.id ? '編輯工具' : '新增工具'}</h2>
             {form.id && <div className="seg po-seg">{[['info', '工具資料'], ['po', '🛒 採購紀錄']].map(([v, t]) => <button type="button" key={v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{t}</button>)}</div>}
             {tab === 'po' && form.id ? <>
               <p className="po-name">{form.name}</p>
               <ToolOrders tool={form} edit={edit} />
-              <button type="button" className="btn ghost" onClick={closeForm}>關閉</button>
+              <button type="button" className="btn ghost po-close" onClick={closeForm}>關閉</button>
             </> : <>
             <div className="f-row"><label>名稱 *</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
             <div className="f-row"><label>分類</label>
