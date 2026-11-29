@@ -33,10 +33,10 @@ export default function ToolOrders({ tool, edit }) {
     try { await api.dbDelete('tool_orders', fo.id); toast('已刪除'); setFo(null); load() } catch (ex) { toast('刪除失敗：' + ex.message) }
   }
   const openOrd = o => setFo(Object.fromEntries(Object.keys(EMPTY).map(k => [k, o[k] ?? ''])))
-  // 新增時沿用上一次嘅供應商／描述／單位／單價（物料編號唔顯示，資料庫保留）
+  // 新增時沿用上一次嘅供應商／Item code／描述／單位／單價
   const newOrd = () => {
     const l = ord[0]
-    setFo({ ...EMPTY, order_date: today(), ...(l ? { vendor: l.vendor, description: l.description, unit: l.unit, price: l.price ?? '' } : {}) })
+    setFo({ ...EMPTY, order_date: today(), ...(l ? { vendor: l.vendor, item_code: l.item_code, description: l.description, unit: l.unit, price: l.price ?? '' } : {}) })
   }
   const set = k => e => setFo({ ...fo, [k]: e.target.value })
   const shown = all ? ord : ord.slice(0, 5)
@@ -51,6 +51,7 @@ export default function ToolOrders({ tool, edit }) {
           <span className="po-vendor">{o.vendor || '未記供應商'}</span>
           {o.description && <span className="po-desc">{o.description}</span>}
           <span className="po-meta">
+            <span className={o.item_code ? 'ok' : ''}>Item code {o.item_code || '—'}</span>
             <span className={o.delivery_date ? 'ok' : ''}>到貨 {o.delivery_date ? dTxt(o.delivery_date) : '未填'}</span>
             <span className={o.price != null ? 'ok' : ''}>單價 {o.price != null ? 'MOP ' + money(o.price) : '未填'}</span>
           </span>
@@ -73,6 +74,7 @@ export default function ToolOrders({ tool, edit }) {
             </div>
             <div className="f-row"><label>供應商</label><input list="po-ven" value={fo.vendor} onChange={set('vendor')} />
               <datalist id="po-ven">{vendors.map(v => <option key={v} value={v} />)}</datalist></div>
+            <div className="f-row"><label>Item code</label><input value={fo.item_code} onChange={set('item_code')} /></div>
             <div className="f-row"><label>描述</label><textarea rows={3} value={fo.description} onChange={set('description')} /></div>
             <div className="bh-row2">
               <div className="f-row"><label>數量</label><input inputMode="decimal" value={fo.qty} onChange={set('qty')} /></div>
