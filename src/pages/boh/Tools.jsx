@@ -5,6 +5,7 @@ import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import { Thumb, ImageField, useImages, setCachedImage, ListManager, num } from './shared'
 import Bins from './Bins'
+import ToolOrders from './ToolOrders'
 
 const DIST = ['垃圾桶', '洗手液器']   // 按位置記數量嘅分類（數量以分佈頁為準）
 const DIST_ICO = { 垃圾桶: '🗑', 洗手液器: '🧴' }
@@ -20,6 +21,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
   const [mgr, setMgr] = useState(false)
   const [binView, setBinView] = useState(false)   // 分佈頁：false 或分類名（垃圾桶／洗手液器）
   const [fromBin, setFromBin] = useState(false)
+  const [tab, setTab] = useState('info')   // 編輯頁分頁：info 工具資料／po 採購紀錄
   const tools = d.tools
   const img = useImages('tools', tools.map(t => t.id))
   const low = t => t.status !== '停用' && num(t.min_stock) > 0 && num(t.stock) < num(t.min_stock)
@@ -45,6 +47,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
   function open(t) {
     const image = t ? img(t.id) || '' : ''
     setOrig(image)
+    setTab('info')
     setForm(t ? { ...t, image } : { ...EMPTY, category: d.toolCats[0]?.name || '' })
   }
   async function save() {
@@ -138,6 +141,12 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) closeForm() }}>
           <div className="sheet">
             <h2>{form.id ? '編輯工具' : '新增工具'}</h2>
+            {form.id && <div className="seg po-seg">{[['info', '工具資料'], ['po', '🛒 採購紀錄']].map(([v, t]) => <button type="button" key={v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{t}</button>)}</div>}
+            {tab === 'po' && form.id ? <>
+              <p className="po-name">{form.name}</p>
+              <ToolOrders tool={form} edit={edit} />
+              <button type="button" className="btn ghost" onClick={closeForm}>關閉</button>
+            </> : <>
             <div className="f-row"><label>名稱 *</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
             <div className="f-row"><label>分類</label>
               <select className="df-sel" value={form.category || ''} onChange={e => setForm({ ...form, category: e.target.value })}>
@@ -158,6 +167,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
             <button className="btn" onClick={save}>儲存</button>
             {form.id && <button className="btn danger" onClick={() => setDel(form)}>刪除</button>}
             <button className="btn ghost" onClick={closeForm}>取消</button>
+            </>}
           </div>
         </div>
       )}
