@@ -1800,3 +1800,6 @@ html.rpt-open #root{visibility:hidden}
 .po-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .po-meta span{font-size:12px;border:1px dashed var(--line);border-radius:99px;padding:2px 9px;color:var(--sub)}
 .po-meta span.ok{border-style:solid;color:var(--ink);font-weight:700}
+/* 卡片上的最近採購日期 */
+.sq-po{flex:none;font-size:11.5px;font-weight:700;color:var(--ink);background:#e3f2ee;border-radius:99px;padding:3px 8px;white-space:nowrap}
+.sq-grid .sq-card:has(.sq-po){aspect-ratio:auto;height:auto}

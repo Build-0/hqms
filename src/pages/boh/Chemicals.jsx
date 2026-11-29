@@ -5,7 +5,7 @@ import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import ChemOrders from './ChemOrders'
-import { Thumb, ImageField, useImages, setCachedImage, num, today, daysUntil } from './shared'
+import { Thumb, ImageField, useImages, useLastOrder, setCachedImage, num, today, daysUntil } from './shared'
 
 const EMPTY = { category_id: '', name_zh: '', name_en: '', applicable_zh: '', dilution_zh: '', rinse: 'no', min_stock: 0, status: '啟用', image: '' }
 
@@ -24,6 +24,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
   const [cm, setCm] = useState(false)
   const [delp, setDelp] = useState(null)
   const img = useImages('products', d.products.map(p => p.id))
+  const po = useLastOrder('product_orders', 'product_id', !pv)
 
   const active = p => p.status !== '停用'
   const batchesOf = id => d.batches.filter(b => b.product_id === id).sort((a, b) => String(a.expiry_date || '9999').localeCompare(String(b.expiry_date || '9999')))
@@ -34,10 +35,13 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
     return s
   }, [d.batches, d.products])
   const lowN = d.products.filter(low).length, offN = d.products.filter(p => !active(p)).length
+  const poN = d.products.filter(p => active(p) && po.has(p.id)).length
 
   const shown = d.products.filter(p => {
     if (fk === 'low' && !low(p)) return false
     if (fk === 'exp' && !expSet.has(p.id)) return false
+    if (fk === 'po' && !po.has(p.id)) return false
+    if (fk === 'nopo' && po.has(p.id)) return false
     if (fk === 'off' ? active(p) : (fk !== 'low' && fk !== 'exp' && !active(p))) return false
     if (ck && String(p.category_id) !== String(ck)) return false
     const s = q.trim().toLowerCase()
@@ -85,7 +89,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
 
   if (reg) reg.current = () => ({
     title: '清潔劑',
-    filterText: [fk === 'low' ? '需補貨' : fk === 'exp' ? '臨期' : fk === 'off' ? '停用' : '', ck && (d.cats.find(c => String(c.id) === String(ck)) || {}).name_zh, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
+    filterText: [fk === 'po' ? '有採購紀錄' : fk === 'nopo' ? '沒有採購紀錄' : fk === 'low' ? '需補貨' : fk === 'exp' ? '臨期' : fk === 'off' ? '停用' : '', ck && (d.cats.find(c => String(c.id) === String(ck)) || {}).name_zh, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
     cols: ['名稱', '庫存', '最低', '最近到期', '狀態'],
     groups: groups.map(g => ({
       name: `${g.c.icon || ''} ${g.c.name_zh}`,
@@ -114,6 +118,8 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
               {lowN > 0 && <option value="low">{`🛒 補貨 ${lowN}`}</option>}
               {expSet.size > 0 && <option value="exp">{`⚠ 臨期 ${expSet.size}`}</option>}
               {offN > 0 && <option value="off">{`停用 ${offN}`}</option>}
+              {poN > 0 && <option value="po">{`🧾 有採購紀錄 ${poN}`}</option>}
+              {poN > 0 && <option value="nopo">{`沒有採購紀錄 ${d.products.filter(active).length - poN}`}</option>}
             </select>
             <select className="df-sel" value={ck} onChange={e => setCk(e.target.value)}>
               <option value="">所有分類</option>
@@ -131,6 +137,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                     <Thumb src={img(p.id)} fallback="🧴" size={64} />
                     <span className="sq-name">{p.name_zh}</span>
                     <span className={`sq-n ${low(p) ? 'low' : ''}`}>{p.stock}<small>{!active(p) ? '停用' : low(p) ? '需補貨' : '庫存'}</small></span>
+                    {po.has(p.id) && <span className="sq-po">採購 {po.get(p.id)}</span>}
                   </button>
                 ))}
               </div>

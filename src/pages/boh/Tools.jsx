@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
-import { Thumb, ImageField, useImages, setCachedImage, ListManager, num } from './shared'
+import { Thumb, ImageField, useImages, useLastOrder, setCachedImage, ListManager, num } from './shared'
 import Bins from './Bins'
 import ToolOrders from './ToolOrders'
 
@@ -24,6 +24,8 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
   const [tab, setTab] = useState('info')   // 編輯頁分頁：info 工具資料／po 採購紀錄
   const tools = d.tools
   const img = useImages('tools', tools.map(t => t.id))
+  const po = useLastOrder('tool_orders', 'tool_id', !form)
+  const poN = tools.filter(t => po.has(t.id)).length
   const low = t => t.status !== '停用' && num(t.min_stock) > 0 && num(t.stock) < num(t.min_stock)
   // 垃圾桶款式：數量以「垃圾桶分佈」為準（在用＝使用中位置、庫存＝倉位置）
   const isBin = t => DIST.includes(t.category)
@@ -34,10 +36,12 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
     if (fk === 'low' && !low(t)) return false
     if (fk === 'off' && t.status !== '停用') return false
     if (fk === 'on' && t.status === '停用') return false
+    if (fk === 'po' && !po.has(t.id)) return false
+    if (fk === 'nopo' && po.has(t.id)) return false
     if (ck && t.category !== ck) return false
     const s = q.trim().toLowerCase()
     return !s || [t.name, t.category, t.notes].join(' ').toLowerCase().includes(s)
-  }), [tools, q, fk, ck])
+  }), [tools, q, fk, ck, po])
 
   const catNames = [...d.toolCats.map(c => c.name), ...new Set(tools.map(t => t.category).filter(c => c && !d.toolCats.some(x => x.name === c)))]
   const groups = catNames.map(c => ({ c, items: shown.filter(t => t.category === c) })).filter(g => g.items.length)
@@ -78,7 +82,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
   const binOnly = groups.length > 0 && groups.every(g => DIST.includes(g.c))   // 只匯出垃圾桶：用「使用中／倉／停用／合共」
   if (reg) reg.current = () => ({
     title: '清潔工具',
-    filterText: [fk === 'low' ? '需補貨' : fk === 'off' ? '停用' : fk === 'on' ? '啟用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部工具',
+    filterText: [fk === 'po' ? '有採購紀錄' : fk === 'nopo' ? '沒有採購紀錄' : fk === 'low' ? '需補貨' : fk === 'off' ? '停用' : fk === 'on' ? '啟用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部工具',
     cols: binOnly ? ['名稱', '使用中', '倉', '停用', '合共'] : ['名稱', '庫存', '在用', '最低', '狀態'],
     groups: groups.map(g => ({
       name: g.c,
@@ -102,6 +106,8 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
           <option value="all">{`全部 ${tools.length}`}</option>
           {lowN > 0 && <option value="low">{`🛒 需補貨 ${lowN}`}</option>}
           {offN > 0 && <option value="off">{`停用 ${offN}`}</option>}
+          {poN > 0 && <option value="po">{`🧾 有採購紀錄 ${poN}`}</option>}
+          {poN > 0 && <option value="nopo">{`沒有採購紀錄 ${tools.length - poN}`}</option>}
         </select>
         <select className="df-sel" value={ck} onChange={e => setCk(e.target.value)}>
           <option value="">所有分類</option>
@@ -130,6 +136,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
                 {isBin(t) && !embedded
                   ? <span className="sq-n">{binSum(t, 'use')}<small>使用中</small><small>倉 {binSum(t, 'store')} ・ 停 {binSum(t, 'off')}</small></span>
                   : <span className={`sq-n ${low(t) ? 'low' : ''}`}>{t.stock}<small>{t.status === '停用' ? '停用' : low(t) ? '需補貨' : '庫存'}</small></span>}
+                {po.has(t.id) && <span className="sq-po">採購 {po.get(t.id)}</span>}
               </button>
             ))}
           </div>}

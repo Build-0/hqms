@@ -6,6 +6,19 @@ import { toast } from '../../lib/toast'
 
 // 相片很大（資料表內嵌 base64）：列表先不載入，之後分批背景載入並快取
 const cache = new Map()
+// 每個品項最近一次採購（下單）日期：回傳 Map(品項 id → yyyy-mm-dd)；refresh 變動時重新讀取
+export function useLastOrder(table, key, refresh) {
+  const [map, setMap] = useState(() => new Map())
+  useEffect(() => {
+    api.dbSelect(table, { cols: `id,${key},order_date`, order: 'order_date', asc: false }).then(rows => {
+      const m = new Map()
+      for (const r of rows) if (r[key] != null && r.order_date && !m.has(r[key])) m.set(r[key], String(r.order_date).slice(0, 10).replace(/-/g, '/'))
+      setMap(m)
+    }).catch(() => {})
+  }, [table, key, refresh])
+  return map
+}
+
 export function useImages(table, ids) {
   const [, bump] = useState(0)
   const key = ids.join(',')
