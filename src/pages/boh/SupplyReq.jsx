@@ -36,6 +36,8 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(null)              // 展開嘅記錄 batch_id
   const [undo, setUndo] = useState(null)
+  const [now, setNow] = useState(() => Date.now())    // 填表時間（顯示用；實際以提交一刻為準）
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t) }, [])
 
   const loadSup = () => api.dbSelect('supplies', { cols: 'id,name,category,unit,stock,status', order: 'sort_order' }).then(setSup).catch(ex => { toast('讀取物資失敗：' + ex.message); setSup(p => p || []) })
   const loadTpl = () => api.dbSelect('supply_req_tpl', { order: 'sort_order' }).then(setTpl).catch(ex => { toast('讀取清單失敗：' + ex.message); setTpl(p => p || []) })
@@ -126,6 +128,8 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
       {view === 'form' && (
         <>
           {!canSubmit && <p className="note" style={{ textAlign: 'left' }}>目前帳號只可查看，不能提交領用單</p>}
+          <div className="bh-grp">填表時間</div>
+          <p className="req-time"><b>{fmtTime(now)}</b><small>提交時自動記錄</small></p>
           <div className="bh-grp">配貨清單</div>
           <div className="chips" style={{ marginBottom: 8 }}>
             {sheets.map(f => <button key={f} className={`chip ${sheet === f ? 'on' : ''}`} onClick={() => selectSheet(f)}>{f}</button>)}
@@ -190,7 +194,8 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
               <div key={b.id}>
                 <div className="bh-b" style={{ alignItems: 'center', gap: 8, cursor: 'pointer' }} onClick={() => setOpen(open === b.id ? null : b.id)}>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <b>{b.parts[2] || '領用單'}　{b.parts[1] || ''}</b>　<small style={{ color: 'var(--sub)' }}>{fmtTime(b.head.created_at)}　{b.head.by_name}</small>
+                    <b>{b.parts[2] || '領用單'}　{b.parts[1] || ''}</b>　<small style={{ color: 'var(--sub)' }}>{b.head.by_name}</small>
+                    <small style={{ display: 'block', color: 'var(--ink)' }}>填表時間 {fmtTime(b.head.created_at)}</small>
                     <small style={{ display: 'block', color: 'var(--sub)' }}>{b.rows.length} 項　{open === b.id ? '▲' : '▼'}</small>
                   </span>
                   <button className="linky" style={{ color: 'var(--red)' }} onClick={e => { e.stopPropagation(); setUndo(b.id) }}>撤銷整張</button>
@@ -242,6 +247,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
         <div className="modal" onClick={e => { if (e.target === e.currentTarget && !busy) setPrev(false) }}>
           <div className="sheet">
             <h2>確認領用單：{sheet}　{floor}</h2>
+            <p className="req-time"><span>填表時間</span><b>{fmtTime(now)}</b></p>
             <p className="src-note">提交後會即時扣除庫存。如填寫錯誤，倉管可在「領用記錄」整張撤銷。</p>
             <div className="bh-batches">
               {chosen.map(r => {

@@ -1816,3 +1816,6 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 .sp-ord .ord-row b{font-size:14.5px;line-height:1.35}
 .sp-ord .ord-mv{width:36px;height:36px}
 .sp-ord button.ord-n{width:34px;height:34px;border:none;font-family:inherit;cursor:pointer;padding:0}
+.req-time{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:0 2px 10px;font-size:14px}
+.req-time b{font-size:17px}
+.req-time small,.req-time span{color:var(--sub)}

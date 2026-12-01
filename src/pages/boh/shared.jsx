@@ -82,8 +82,9 @@ export function ImageField({ value, onChange, fallback }) {
 }
 
 export const num = v => (v === '' || v == null ? 0 : parseInt(v, 10) || 0)
-export const today = () => new Date().toISOString().slice(0, 10)
-export const daysUntil = d => (d ? Math.round((new Date(d + 'T00:00:00') - new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00')) / 86400000) : null)
+// 以裝置本地時間計算日期（用 UTC 的話，澳門凌晨至早上 8 時會變成前一天）
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+export const daysUntil = d => (d ? Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000) : null)
 
 // 簡單的名稱清單管理（工具分類／設備類型／吸塵機位置）
 export function ListManager({ title, table, rows, onClose, onChanged, usedBy }) {
