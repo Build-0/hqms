@@ -5,9 +5,9 @@ import Confirm from '../../components/Confirm'
 import { num, today } from './shared'
 import { SUP_FLOORS } from '../../lib/accounts'
 
-// 客房物資領用單：跟紙單一樣——每個品牌一張清單（歐舒丹／LINE FRIENDS／葡京人），再揀樓層。
+// 客房物資領用單：跟紙單一樣——每個品牌一張清單（歐舒丹／LINE FRIENDS／葡京人／通用物資），再揀樓層。
 // 數量按紙單單位（箱／盒／捆…）填，系統按規格乘返件數扣庫存。整張單同一個 batch_id，可整張撤銷。
-const SHEETS = ['歐舒丹', 'LINE FRIENDS', '葡京人']
+const SHEETS = ['歐舒丹', 'LINE FRIENDS', '葡京人', '通用物資']
 const FLOORS = ['3樓', '4樓', '5樓', '6樓', '7樓', '8樓', '9樓', '10樓', '11樓', '12樓', '公共區域', '其他']
 const SEP = '｜'
 const newBatch = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 8))
@@ -134,7 +134,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           <div className="chips" style={{ marginBottom: 8 }}>
             {FLOORS.map(f => <button key={f} className={`chip ${floor === f ? 'on' : ''}`} onClick={() => setFloor(f)}>{f}</button>)}
           </div>
-          {!sheet && <div className="note">請先選擇配貨清單（歐舒丹／LINE FRIENDS／葡京人）</div>}
+          {!sheet && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）</div>}
 
           {sheet && (
             <>

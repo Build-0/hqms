@@ -9,7 +9,7 @@ import Icon from '../components/Icon'
 import Chemicals from './boh/Chemicals'
 import Machines from './boh/Machines'
 import Tools from './boh/Tools'
-import Supplies from './boh/Supplies'
+import Supplies, { ASSET } from './boh/Supplies'
 import WriteOff from './boh/WriteOff'
 import RoomSale from './boh/RoomSale'
 import DamageQuotes from './boh/DamageQuotes'
@@ -24,9 +24,9 @@ const COLS = {
   vacuums: 'id,model,brand,floor_code,status,notes,sort_order,label,serial',
   tools: 'id,name,stock,status,notes,sort_order,category,in_use,min_stock',
   equipment: 'id,type,model,brand,floor_code,status,notes,sort_order,label,serial,accessories',
-  supplies: 'id,name,category,unit,stock,min_stock,status,supplier,notes,sort_order',
+  supplies: 'id,name,name_en,code,unit_price,category,unit,stock,min_stock,status,supplier,notes,sort_order',
 }
-const TABS = [['chem', '清潔劑', 'drop', '#2f8f9d'], ['vac', '吸塵機', 'clean', '#54808c'], ['tool', '清潔工具', 'wrench', '#b5603a'], ['eq', '設備', 'gear', '#7a6a4f'], ['sup', '客房物資消耗品', 'box', '#8a5fa8'], ['wo', '報銷與遺失管理', 'search', '#c0564f'], ['rs', '房間可售物品', 'tag', '#2f8f9d'], ['dq', '固定資產破損報價', 'tag', '#b5483a']]
+const TABS = [['chem', '清潔劑', 'drop', '#2f8f9d'], ['vac', '吸塵機', 'clean', '#54808c'], ['tool', '清潔工具', 'wrench', '#b5603a'], ['eq', '設備', 'gear', '#7a6a4f'], ['sup', '客房物資消耗品', 'box', '#8a5fa8'], ['fa', '固定資產', 'bed', '#4a6fa5'], ['wo', '報銷與遺失管理', 'search', '#c0564f'], ['rs', '房間可售物品', 'tag', '#2f8f9d'], ['dq', '固定資產破損報價', 'tag', '#b5483a']]
 const EMPTY = { supplies: [], supplyCats: [], binAreas: [], binCounts: [],products: [], batches: [], cats: [], vacuums: [], vacMaint: [], floors: [], tools: [], toolCats: [], equipment: [], equipMaint: [], types: [] }
 
 export default function Boh({ session, init }) {
@@ -83,7 +83,7 @@ export default function Boh({ session, init }) {
               <button className="home-item" key={k} onClick={() => setTab(k)}>
                 <span className="hi-circle" style={{ background: co + '26', borderColor: 'transparent' }}><Icon name={ic} size={33} color={co} width={2.2} /></span>
                 <span className="hi-label">{t}</span>
-                <span className="hi-sub">{k === 'wo' ? '報銷、遺失、跟進' : k === 'rs' ? '價錢、庫存' : k === 'dq' ? '其他部門報價參考' : `${{ chem: d.products.length, vac: d.vacuums.length, tool: d.tools.length, eq: d.equipment.length, sup: d.supplies.length }[k]} 項`}</span>
+                <span className="hi-sub">{k === 'wo' ? '報銷、遺失、跟進' : k === 'rs' ? '價錢、庫存' : k === 'dq' ? '其他部門報價參考' : `${{ chem: d.products.length, vac: d.vacuums.length, tool: d.tools.length, eq: d.equipment.length, sup: d.supplies.filter(s => s.category !== ASSET).length, fa: d.supplies.filter(s => s.category === ASSET).length }[k]} 項`}</span>
               </button>
             ))}
           </div>
@@ -106,7 +106,8 @@ export default function Boh({ session, init }) {
       {tab === 'vac' && <Machines kind="vacuum" d={d} edit={edit} reload={load} reg={reg} />}
       {tab === 'tool' && <Tools d={d} edit={edit} reload={load} reg={reg} init={init} />}
       {tab === 'eq' && <Machines kind="equipment" d={d} edit={edit} reload={load} reg={reg} />}
-      {tab === 'sup' && <Supplies d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} req={reqLevel !== 'none' ? { canEdit: reqLevel === 'edit', canSubmit: reqLevel === 'add' || reqLevel === 'edit', session } : null} />}
+      {tab === 'fa' && <Supplies key="fa" scope="asset" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} />}
+      {tab === 'sup' && <Supplies key="sup" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} req={reqLevel !== 'none' ? { canEdit: reqLevel === 'edit', canSubmit: reqLevel === 'add' || reqLevel === 'edit', session } : null} />}
       {tab === 'wo' && woLevel !== 'none' && <WriteOff edit={woLevel === 'edit'} who={session ? session.name : ''} />}
       {tab === 'rs' && rsLevel !== 'none' && <RoomSale edit={rsLevel === 'edit'} />}
       {tab === 'dq' && dqLevel !== 'none' && <DamageQuotes edit={dqLevel === 'edit'} who={session ? session.name : ''} />}

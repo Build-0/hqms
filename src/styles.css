@@ -1811,3 +1811,8 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 /* 卡片上的最近採購日期 */
 .sq-po{flex:none;font-size:11.5px;font-weight:700;color:var(--ink);background:#e3f2ee;border-radius:99px;padding:3px 8px;white-space:nowrap}
 .sq-grid .sq-card:has(.sq-po){aspect-ratio:auto;height:auto}
+/* 物資排序：每行三個移動鍵，號碼可按 */
+.sp-ord .ord-row{gap:7px;padding:8px}
+.sp-ord .ord-row b{font-size:14.5px;line-height:1.35}
+.sp-ord .ord-mv{width:36px;height:36px}
+.sp-ord button.ord-n{width:34px;height:34px;border:none;font-family:inherit;cursor:pointer;padding:0}
