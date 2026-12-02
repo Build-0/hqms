@@ -57,12 +57,12 @@ export default function LayoutRef({ session }) {
 
   if (!cat) {
     return (
-      <div className="sys-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 6 }}>
+      <div className="home-grid">
         {LAYOUT_CATS.map(c => (
-          <button key={c} className="sys-card" style={{ aspectRatio: '1', minHeight: 0, padding: '14px 8px' }} onClick={() => setCat(c)}>
-            <Icon name={CAT_ICON[c]} size={46} color="#4a6fa5" width={2} />
-            <b>{c}</b>
-            <span>{rows ? `${count(c)} 組參考圖` : '載入中…'}</span>
+          <button className="home-item" key={c} onClick={() => setCat(c)}>
+            <span className="hi-circle" style={{ background: '#4a6fa5' + '26', borderColor: 'transparent' }}><Icon name={CAT_ICON[c]} size={33} color={'#4a6fa5'} width={2.2} /></span>
+            <span className="hi-label">{c}</span>
+            <span className="hi-sub">{rows ? `${count(c)} 組參考圖` : '載入中…'}</span>
           </button>
         ))}
       </div>
