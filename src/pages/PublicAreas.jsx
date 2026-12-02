@@ -119,16 +119,16 @@ const areaOf = (en, p) => (en && p.work_area_en ? p.work_area_en : p.work_area)
 const taskShort = (en, t) => (en && t.short_en ? t.short_en : t.short)
 const taskDetail = (en, t) => (en && t.detail_en ? t.detail_en : t.detail)
 
-// 上崗至今：不足 1 個月顯示日數，否則「X 年 Y 個月」
+// 到崗至今：以「X年Y個月Z天」顯示（為 0 的單位不顯示）
 function tenure(en, since) {
   if (!since) return ''
   const a = new Date(since + 'T00:00:00'), b = new Date(todayStr() + 'T00:00:00')
-  const days = Math.round((b - a) / 864e5)
-  if (days < 0) return en ? 'starts soon' : '未開始'
-  let m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0)
-  if (m < 1) return en ? `${days + 1} d` : `${days + 1} 日`
-  const y = Math.floor(m / 12); m %= 12
-  return en ? [y && `${y} y`, m && `${m} mo`].filter(Boolean).join(' ') : [y && `${y} 年`, m && `${m} 個月`].filter(Boolean).join(' ')
+  if (b < a) return en ? 'starts soon' : '未開始'
+  let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate()
+  if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate() }   // 向上個月借日數
+  if (m < 0) { y--; m += 12 }
+  if (!y && !m && !d) return en ? 'today' : '今日'
+  return en ? [y && `${y}y`, m && `${m}m`, d && `${d}d`].filter(Boolean).join(' ') : [y && `${y}年`, m && `${m}個月`, d && `${d}天`].filter(Boolean).join('')
 }
 
 /* ───────── 人員崗位（人 + 崗位合併；一人一崗，冇崗位嘅人放「替補」） ───────── */
@@ -151,7 +151,7 @@ function Roster({ d, load, log, staffOf, canEdit }) {
 
   const reportData = () => ({
     filterText: tr('在職員工', 'Active staff'),
-    cols: [tr('崗位', 'Post'), tr('姓名', 'Name'), tr('類別', 'Type'), tr('性別', 'Gender'), tr('國籍', 'Nationality'), tr('上崗日期', 'In post since'), tr('上班—下班', 'Shift'), tr('工時 總／淨', 'Hours total / net'), tr('主要負責區域', 'Main area')],
+    cols: [tr('崗位', 'Post'), tr('姓名', 'Name'), tr('類別', 'Type'), tr('性別', 'Gender'), tr('國籍', 'Nationality'), tr('到崗日期', 'In post since'), tr('上班—下班', 'Shift'), tr('工時 總／淨', 'Hours total / net'), tr('主要負責區域', 'Main area')],
     groups: groups.map(g => ({ name: grpName(en, g.g), rows: g.items.map(p => {
       const s = staffOf(p.staff_id) || {}; const h = hrs(p)
       return { photo: s.photo || '', cells: [codeLabel(en, p.code), s.name || '—', s.kind ? (en ? KIND_EN[s.kind] : s.kind) + (s.position ? ' · ' + (en ? POS_EN[s.position] || s.position : s.position) : '') : '—', gLabel(s.gender) || '—', (en ? NAT_EN[s.nationality] : s.nationality) || '—', p.since ? `${p.since}\n${tenure(en, p.since)}` : '—', p.start_time && p.end_time ? `${p.start_time}‑${p.end_time}` : '—', h ? `${num(h.gross)} / ${num(h.net)}` : '—', areaOf(en, p) || '—'] }
@@ -260,7 +260,7 @@ function Roster({ d, load, log, staffOf, canEdit }) {
             {!edit.post_id && <div className="f-row"><label>{tr('崗位編號', 'Post code')}</label><input value={edit.code} onChange={e => setEdit({ ...edit, code: e.target.value })} /></div>}
             <div className="f-row"><label>{tr('分類', 'Group')}</label>
               <select value={edit.grp} onChange={e => setEdit({ ...edit, grp: e.target.value })}>{[...GRPS, '替補'].map(g => <option key={g} value={g}>{grpName(en, g)}</option>)}</select></div>
-            <div className="f-row"><label>{tr('上崗日期（何時開始擔任此崗位）', 'In this post since')}{edit.since ? ` · ${tenure(en, edit.since)}` : ''}</label><input type="date" value={edit.since || ''} onChange={e => setEdit({ ...edit, since: e.target.value })} /></div>
+            <div className="f-row"><label>{tr('到崗日期（何時開始擔任此崗位）', 'In this post since')}{edit.since ? ` · ${tenure(en, edit.since)}` : ''}</label><input type="date" value={edit.since || ''} onChange={e => setEdit({ ...edit, since: e.target.value })} /></div>
             <div style={{ display: 'flex', gap: 10 }}>
               <div className="f-row" style={{ flex: 1 }}><label>{tr('上班', 'Start')}</label><input type="time" value={edit.start_time} onChange={e => setEdit({ ...edit, start_time: e.target.value })} /></div>
               <div className="f-row" style={{ flex: 1 }}><label>{tr('下班', 'End')}</label><input type="time" value={edit.end_time} onChange={e => setEdit({ ...edit, end_time: e.target.value })} /></div>
