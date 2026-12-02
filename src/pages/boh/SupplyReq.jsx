@@ -24,7 +24,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const [tpl, setTpl] = useState([])
   const [hist, setHist] = useState(null)
   const [sheet, setSheet] = useState('')            // 酒店清單（單選，可取消）
-  const [gen, setGen] = useState(false)               // 通用物資：可同酒店清單一齊揀
+  const [gen, setGen] = useState(false)               // 通用物資：三間酒店共用嘅清單，揀咗之後仍可揀返酒店（記錄屬邊間）
   const [floor, setFloor] = useState(defFloor)
   const [qty, setQty] = useState({})                  // 行 key → 數量（箱／盒…）字串
   const [extra, setExtra] = useState([])              // 今次額外加入（唔入清單）嘅物品 id
@@ -50,12 +50,13 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const byId = useMemo(() => Object.fromEntries((sup || []).map(s => [s.id, s])), [sup])
   const sheets = [...SHEETS, ...new Set(tpl.map(t => t.sheet).filter(f => !SHEETS.includes(f)))]
   const sel = [sheet, gen ? GEN : ''].filter(Boolean)
-  const label = sel.join('＋')
-  const editSheet = sel[0] || ''                  // 編輯清單時針對嘅清單（同時揀兩個時為酒店清單）
+  const label = gen ? (sheet ? `${sheet}（${GEN}）` : GEN) : sheet
+  const editSheet = gen ? GEN : sheet              // 編輯清單時針對嘅清單
   const rowsOf = f => tpl.filter(t => t.sheet === f && byId[t.supply_id]).sort((a, b) => a.sort_order - b.sort_order)
     .map(t => ({ key: 't' + t.id, tplId: t.id, sid: t.supply_id, pack: t.pack || 1, unit: t.unit_label || byId[t.supply_id].unit, spec: t.spec }))
-  // 兩個清單有相同物品時，只列一次（以酒店清單嘅規格為準）
-  const tplRows = (tplEdit ? rowsOf(editSheet) : sel.flatMap(rowsOf)).filter((r, i, a) => a.findIndex(x => x.sid === r.sid) === i)
+  // 通用物資清單：三間酒店用同一份物品；酒店本身清單有同一物品嘅話，規格（每箱件數）跟返該酒店
+  const hotelRows = sheet ? rowsOf(sheet) : []
+  const tplRows = tplEdit ? rowsOf(editSheet) : gen ? rowsOf(GEN).map(r => { const h = hotelRows.find(x => x.sid === r.sid); return h ? { ...r, pack: h.pack, unit: h.unit, spec: h.spec } : r }) : rowsOf(sheet)
   const extraRows = extra.filter(id => !tplRows.some(r => r.sid === id) && byId[id]).map(id => ({ key: 'x' + id, sid: id, pack: 1, unit: byId[id].unit, spec: '' }))
   const rows = [...tplRows, ...extraRows]
   const chosen = rows.filter(r => num(qty[r.key]) > 0)
@@ -64,9 +65,9 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const pieces = r => num(qty[r.key]) * r.pack
 
   function selectSheet(f) {
-    setTplEdit(false)
-    if (f === GEN) { setGen(!gen); return }
-    setSheet(sheet === f ? '' : f); setQty({}); setExtra([]); setRq('')   // 換酒店清單：每間規格唔同，已填數量清空
+    setTplEdit(false); setQty({}); setExtra([]); setRq('')   // 轉清單：每間酒店規格唔同，已填數量清空
+    if (f === GEN) setGen(!gen)
+    else setSheet(sheet === f ? '' : f)
   }
 
   async function saveCfg() {
@@ -149,12 +150,13 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           <div className="chips" style={{ marginBottom: 8 }}>
             {FLOORS.map(f => <button key={f} className={`chip ${floor === f ? 'on' : ''}`} onClick={() => setFloor(f)}>{f}</button>)}
           </div>
-          {sel.length === 0 && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）。「{GEN}」可與酒店清單一併選用</div>}
+          {sel.length === 0 && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）。「{GEN}」是三間酒店共用的物品，揀咗之後可以再揀酒店</div>}
 
           {sel.length > 0 && (
             <>
               <div className="bh-grp">{label} 配貨清單<span>{rows.length}</span></div>
-              {tplEdit && sel.length > 1 && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>編輯中：{editSheet}。要編輯「{GEN}」，請先取消選取酒店清單</p>}
+              {gen && sheet && !tplEdit && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>通用物資（三間酒店共用），今次領用記在「{sheet}」名下</p>}
+              {tplEdit && gen && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>編輯中：通用物資清單（三間酒店共用）</p>}
               {rows.length === 0 && <div className="note">{canEdit ? '此單尚無清單，請按右上角「⚙ 編輯清單」，再按右下角「＋」加入物品，或複製其他清單' : '此單尚無清單，請聯絡倉管'}</div>}
               <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物品" value={rq} onChange={e => setRq(e.target.value)} /></div>
               {rqt && shown.length === 0 && <div className="note">找不到「{rq.trim()}」，可按右下角「＋」加入其他物品</div>}
