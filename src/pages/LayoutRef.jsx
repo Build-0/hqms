@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useBack } from '../lib/nav'
+import Icon from '../components/Icon'
 import * as api from '../lib/api'
 import { itemLevel } from '../lib/accounts'
 import { toast } from '../lib/toast'
@@ -7,12 +9,14 @@ import { Lightbox, PhotoField } from '../components/Photos'
 
 export const LAYOUT_CATS = ['消防檢查', '制服房', '公共地區']
 const TABLE = 'layout_refs'
+const CAT_ICON = { 消防檢查: 'search', 制服房: 'shirt', 公共地區: 'people' }
 
 // 擺放參考圖：按類別（消防檢查／制服房／公共地區）同年份列出參考相片，供現場對照擺放
 // 有編輯權限（權限管理 → 擺放參考圖 = 編輯）嘅人可以新增、修改、刪除
 export default function LayoutRef({ session }) {
   const canEdit = itemLevel(session, 'layoutref') === 'edit'
-  const [cat, setCat] = useState(LAYOUT_CATS[0])
+  const [cat, setCat] = useState(null)   // null = 類別卡片頁
+  useBack(!!cat, () => setCat(null), 2)
   const [rows, setRows] = useState(null)
   const [form, setForm] = useState(null)
   const [del, setDel] = useState(null)
@@ -51,11 +55,22 @@ export default function LayoutRef({ session }) {
     try { await api.dbDelete(TABLE, del.id); setDel(null); setForm(null); await load(); toast('已刪除') } catch (e) { toast(e.message) }
   }
 
+  if (!cat) {
+    return (
+      <div className="sys-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 6 }}>
+        {LAYOUT_CATS.map(c => (
+          <button key={c} className="sys-card" style={{ aspectRatio: '1', minHeight: 0, padding: '14px 8px' }} onClick={() => setCat(c)}>
+            <Icon name={CAT_ICON[c]} size={46} color="#4a6fa5" width={2} />
+            <b>{c}</b>
+            <span>{rows ? `${count(c)} 組參考圖` : '載入中…'}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
   return (
     <div>
-      <div className="chips" style={{ margin: '4px 0 8px' }}>
-        {LAYOUT_CATS.map(c => <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{c}{rows ? `（${count(c)}）` : ''}</button>)}
-      </div>
+      <div className="bh-grp" style={{ marginTop: 4 }}>{cat}</div>
       {canEdit && <button className="btn" style={{ marginBottom: 10 }} onClick={() => open(null)}>＋ 新增參考圖</button>}
       {rows === null && <p className="note">載入中…</p>}
       {rows && !list.length && <p className="note">「{cat}」暫時未有參考圖{canEdit ? '，按上面「新增參考圖」加入' : ''}。</p>}
