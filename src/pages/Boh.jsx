@@ -26,7 +26,9 @@ const COLS = {
   equipment: 'id,type,model,brand,floor_code,status,notes,sort_order,label,serial,accessories',
   supplies: 'id,name,name_en,code,unit_price,category,unit,stock,min_stock,status,supplier,notes,sort_order',
 }
-const TABS = [['chem', '清潔劑', 'drop', '#2f8f9d'], ['vac', '吸塵機', 'clean', '#54808c'], ['tool', '清潔工具', 'wrench', '#b5603a'], ['eq', '設備', 'gear', '#7a6a4f'], ['sup', '客房物資消耗品', 'box', '#8a5fa8'], ['fa', '固定資產', 'bed', '#4a6fa5'], ['wo', '報銷與遺失管理', 'search', '#c0564f'], ['rs', '房間可售物品', 'tag', '#2f8f9d'], ['dq', '固定資產破損報價', 'tag', '#b5483a']]
+const TABS = [['chem', '清潔劑', 'drop', '#2f8f9d'], ['tool', '清潔工具', 'wrench', '#b5603a'], ['vac', '吸塵機', 'clean', '#54808c'], ['eq', '設備', 'gear', '#7a6a4f'], ['sup', '客房物資消耗品', 'box', '#8a5fa8'], ['rs', '房間可售物品', 'tag', '#2f8f9d'], ['fa', '固定資產', 'bed', '#4a6fa5'], ['wo', '報銷與遺失管理', 'search', '#c0564f']]
+// 入口分組（組內次序跟「自訂卡片排序」）
+const GROUPS = [['清潔用品', ['chem', 'tool', 'vac', 'eq']], ['物資及資產', ['sup', 'rs', 'fa']], ['記錄跟進', ['wo']]]
 const EMPTY = { supplies: [], supplyCats: [], binAreas: [], binCounts: [],products: [], batches: [], cats: [], vacuums: [], vacMaint: [], floors: [], tools: [], toolCats: [], equipment: [], equipMaint: [], types: [] }
 
 export default function Boh({ session, init }) {
@@ -36,7 +38,8 @@ export default function Boh({ session, init }) {
   const rsLevel = itemLevel(session, 'roomsale')   // 房間可售物品：同上
   const reqLevel = itemLevel(session, 'supply_req')   // 客房物資領用單：樓層同事只填單，唔使有後勤權限
   const reqOnly = itemLevel(session, 'boh') === 'none'
-  const [tab, setTab] = useState(init ? (init.tab || 'chem') : null)   // null ＝ 圓形入口選單；從首頁摘要跳入（補貨／臨期）直接開清潔劑
+  const [faSub, setFaSub] = useState(init && init.tab === 'dq' ? 'dq' : 'list')   // 固定資產：資產清單／破損報價
+  const [tab, setTab] = useState(init ? (init.tab === 'dq' ? 'fa' : init.tab || 'chem') : null)   // null ＝ 圓形入口選單；從首頁摘要跳入（補貨／臨期）直接開清潔劑
   const [d, setD] = useState(null)
   const [err, setErr] = useState('')
   const [report, setReport] = useState(null)   // 目前篩選結果的報告資料
@@ -77,19 +80,30 @@ export default function Boh({ session, init }) {
     <div className="df-wrap df-wide">
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
       {!tab && (
-        <Ordered okey="boh" idOf={x => x[0]} labelOf={x => x[1]} items={TABS.filter(x => (x[0] !== 'wo' || woLevel !== 'none') && (x[0] !== 'rs' || rsLevel !== 'none') && (x[0] !== 'dq' || dqLevel !== 'none'))}>{list => (
-          <div className="home-grid">
-            {list.map(([k, t, ic, co]) => (
-              <button className="home-item" key={k} onClick={() => setTab(k)}>
-                <span className="hi-circle" style={{ background: co + '26', borderColor: 'transparent' }}><Icon name={ic} size={33} color={co} width={2.2} /></span>
-                <span className="hi-label">{t}</span>
-                <span className="hi-sub">{k === 'wo' ? '報銷、遺失、跟進' : k === 'rs' ? '價錢、庫存' : k === 'dq' ? '其他部門報價參考' : `${{ chem: d.products.length, vac: d.vacuums.length, tool: d.tools.length, eq: d.equipment.length, sup: d.supplies.filter(s => s.category !== ASSET).length, fa: d.supplies.filter(s => s.category === ASSET).length }[k]} 項`}</span>
-              </button>
-            ))}
-          </div>
+        <Ordered okey="boh" idOf={x => x[0]} labelOf={x => x[1]} items={TABS.filter(x => (x[0] !== 'wo' || woLevel !== 'none') && (x[0] !== 'rs' || rsLevel !== 'none'))}>{list => (
+          <>
+            {GROUPS.map(([gt, ids]) => {
+              const g = list.filter(x => ids.includes(x[0]))
+              if (!g.length) return null
+              return (
+                <div key={gt} className="boh-sec">
+                  <div className="bh-grp">{gt}</div>
+                  <div className="home-grid boh-grid">
+                    {g.map(([k, t, ic, co]) => (
+                      <button className="home-item" key={k} onClick={() => { setTab(k); if (k === 'fa') setFaSub('list') }}>
+                        <span className="hi-circle" style={{ background: co + '26', borderColor: 'transparent' }}><Icon name={ic} size={33} color={co} width={2.2} /></span>
+                        <span className="hi-label">{t}</span>
+                        <span className="hi-sub">{k === 'wo' ? '報銷、遺失、跟進' : k === 'rs' ? '價錢、庫存' : `${{ chem: d.products.length, vac: d.vacuums.length, tool: d.tools.length, eq: d.equipment.length, sup: d.supplies.filter(s => s.category !== ASSET).length, fa: d.supplies.filter(s => s.category === ASSET).length }[k]} 項`}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </>
         )}</Ordered>
       )}
-      {tab && tab !== 'wo' && tab !== 'rs' && tab !== 'dq' && <ToolBar sticky label={TABS.find(x => x[0] === tab)[1]}><ExportBtn onClick={() => setReport(makeReport())} /></ToolBar>}
+      {tab && tab !== 'wo' && tab !== 'rs' && !(tab === 'fa' && faSub === 'dq') && <ToolBar sticky label={TABS.find(x => x[0] === tab)[1]}><ExportBtn onClick={() => setReport(makeReport())} /></ToolBar>}
       {!edit && <p className="note" style={{ textAlign: 'left', margin: '0 4px 6px' }}>目前帳號只可查看</p>}
       {tab === 'chem' && init?.fk === 'low' && (() => {
         const lw = x => x.status !== '停用' && num(x.min_stock) > 0 && num(x.stock) < num(x.min_stock)
@@ -106,11 +120,15 @@ export default function Boh({ session, init }) {
       {tab === 'vac' && <Machines kind="vacuum" d={d} edit={edit} reload={load} reg={reg} />}
       {tab === 'tool' && <Tools d={d} edit={edit} reload={load} reg={reg} init={init} />}
       {tab === 'eq' && <Machines kind="equipment" d={d} edit={edit} reload={load} reg={reg} />}
-      {tab === 'fa' && <Supplies key="fa" scope="asset" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} />}
+      {tab === 'fa' && (
+        <>
+          {dqLevel !== 'none' && <div className="chips" style={{ margin: '4px 0 8px' }}>{[['list', '資產清單'], ['dq', '破損報價']].map(([k, t]) => <button key={k} className={`chip ${faSub === k ? 'on' : ''}`} onClick={() => setFaSub(k)}>{t}</button>)}</div>}
+          {faSub === 'dq' && dqLevel !== 'none' ? <DamageQuotes edit={dqLevel === 'edit'} who={session ? session.name : ''} /> : <Supplies key="fa" scope="asset" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} />}
+        </>
+      )}
       {tab === 'sup' && <Supplies key="sup" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} req={reqLevel !== 'none' ? { canEdit: reqLevel === 'edit', canSubmit: reqLevel === 'add' || reqLevel === 'edit', session } : null} />}
       {tab === 'wo' && woLevel !== 'none' && <WriteOff edit={woLevel === 'edit'} who={session ? session.name : ''} />}
       {tab === 'rs' && rsLevel !== 'none' && <RoomSale edit={rsLevel === 'edit'} />}
-      {tab === 'dq' && dqLevel !== 'none' && <DamageQuotes edit={dqLevel === 'edit'} who={session ? session.name : ''} />}
       {report && (
         <ReportModal title={`後勤管理 · ${report.title}`} sub={`${report.filterText} · ${todayStr()}`} onClose={() => setReport(null)}>
           <ListReport data={report} />
