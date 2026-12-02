@@ -109,7 +109,7 @@ export default function App() {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
         if (!r.ok) return
         const j = await r.json()
-        if (j.build && j.build !== __BUILD__) setNewVer(true)
+        if (j.ts > __BUILD_TS__) setNewVer(true)
       } catch { /* 離線或開發模式：略過 */ }
     }
     check()
@@ -161,7 +161,7 @@ export default function App() {
     const t0 = Date.now()
     try {
       const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
-      if (r.ok) { const j = await r.json(); if (j.build && j.build !== __BUILD__) { hardReload(); return } }
+      if (r.ok) { const j = await r.json(); if (j.ts > __BUILD_TS__) { hardReload(); return } }
     } catch { /* 離線：只重新載入資料 */ }
     setRk(k => k + 1)
     await new Promise(r => setTimeout(r, Math.max(0, 800 - (Date.now() - t0))))
