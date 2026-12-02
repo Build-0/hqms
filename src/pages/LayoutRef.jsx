@@ -21,6 +21,7 @@ export default function LayoutRef({ session }) {
   const [form, setForm] = useState(null)
   const [del, setDel] = useState(null)
   const [big, setBig] = useState(null)
+  const [read, setRead] = useState(null)   // 閱讀中的文字通告
   const [busy, setBusy] = useState(false)
 
   const load = () => api.dbSelect(TABLE, { order: 'sort_order' }).then(setRows).catch(e => { setRows([]); toast(e.message) })
@@ -79,14 +80,17 @@ export default function LayoutRef({ session }) {
       {years.map(y => (
         <div key={y}>
           <div className="bh-grp">{y ? `${y} 年度` : '未分年份'}{cat === '消防檢查' ? ' 消防檢查' : ''}<span>{list.filter(r => (r.year || '') === y && r.photos?.length).length}</span></div>
-          {list.filter(r => (r.year || '') === y && !r.photos?.length).map(r => (
-            <details className="lr-note" key={r.id} open>
-              <summary>{r.title}</summary>
-              <p>{r.note}</p>
-              {canEdit && <button className="mini" onClick={() => open(r)}>編輯</button>}
-            </details>
-          ))}
           <div className="lr-grid">
+            {list.filter(r => (r.year || '') === y && !r.photos?.length).map(r => (
+              <div className="lr-card" key={r.id}>
+                <button type="button" className="lr-cover" onClick={() => setRead(r)}>
+                  {r.year && <span>{r.year}</span>}
+                  <strong>{r.title}</strong>
+                  <em>點按閱讀</em>
+                </button>
+                <b>{r.title}</b>
+              </div>
+            ))}
             {list.filter(r => (r.year || '') === y).flatMap(r => (r.photos || []).map((p, i) => (
               <div className="lr-card" key={r.id + '-' + i}>
                 <img src={p} alt={r.title} loading="lazy" onClick={() => setBig(p)} />
@@ -98,6 +102,14 @@ export default function LayoutRef({ session }) {
           </div>
         </div>
       ))}
+      {read && (
+        <div className="modal" onClick={e => { if (e.target === e.currentTarget) setRead(null) }}>
+          <div className="sheet">
+            <div className="sheet-hd"><h2>{read.year ? `${read.year} 年度` : '通告'}</h2><span className="sheet-hd-acts">{canEdit && <button className="mini" onClick={() => { open(read); setRead(null) }}>編輯</button>}<button className="mini" onClick={() => setRead(null)}>關閉</button></span></div>
+            <div className="lr-note"><strong>{read.title}</strong><p>{read.note}</p></div>
+          </div>
+        </div>
+      )}
       {big && <Lightbox src={big} onClose={() => setBig(null)} />}
       {form && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget && !busy) setForm(null) }}>
