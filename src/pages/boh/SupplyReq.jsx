@@ -7,7 +7,8 @@ import { SUP_FLOORS } from '../../lib/accounts'
 
 // 客房物資領用單：跟紙單一樣——每個品牌一張清單（歐舒丹／LINE FRIENDS／葡京人／通用物資），再揀樓層。
 // 數量按紙單單位（箱／盒／捆…）填，系統按規格乘返件數扣庫存。整張單同一個 batch_id，可整張撤銷。
-const SHEETS = ['歐舒丹', 'LINE FRIENDS', '葡京人', '通用物資']
+const GEN = '通用物資'   // 可與任何一間酒店的清單同時選用
+const SHEETS = ['歐舒丹', 'LINE FRIENDS', '葡京人', GEN]
 const FLOORS = ['3樓', '4樓', '5樓', '6樓', '7樓', '8樓', '9樓', '10樓', '11樓', '12樓', '公共區域', '其他']
 const SEP = '｜'
 const newBatch = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 8))
@@ -22,7 +23,8 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const [sup, setSup] = useState(null)
   const [tpl, setTpl] = useState([])
   const [hist, setHist] = useState(null)
-  const [sheet, setSheet] = useState('')
+  const [sheet, setSheet] = useState('')            // 酒店清單（單選，可取消）
+  const [gen, setGen] = useState(false)               // 通用物資：可同酒店清單一齊揀
   const [floor, setFloor] = useState(defFloor)
   const [qty, setQty] = useState({})                  // 行 key → 數量（箱／盒…）字串
   const [extra, setExtra] = useState([])              // 今次額外加入（唔入清單）嘅物品 id
@@ -47,8 +49,13 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
 
   const byId = useMemo(() => Object.fromEntries((sup || []).map(s => [s.id, s])), [sup])
   const sheets = [...SHEETS, ...new Set(tpl.map(t => t.sheet).filter(f => !SHEETS.includes(f)))]
-  const tplRows = tpl.filter(t => t.sheet === sheet && byId[t.supply_id]).sort((a, b) => a.sort_order - b.sort_order)
+  const sel = [sheet, gen ? GEN : ''].filter(Boolean)
+  const label = sel.join('＋')
+  const editSheet = sel[0] || ''                  // 編輯清單時針對嘅清單（同時揀兩個時為酒店清單）
+  const rowsOf = f => tpl.filter(t => t.sheet === f && byId[t.supply_id]).sort((a, b) => a.sort_order - b.sort_order)
     .map(t => ({ key: 't' + t.id, tplId: t.id, sid: t.supply_id, pack: t.pack || 1, unit: t.unit_label || byId[t.supply_id].unit, spec: t.spec }))
+  // 兩個清單有相同物品時，只列一次（以酒店清單嘅規格為準）
+  const tplRows = (tplEdit ? rowsOf(editSheet) : sel.flatMap(rowsOf)).filter((r, i, a) => a.findIndex(x => x.sid === r.sid) === i)
   const extraRows = extra.filter(id => !tplRows.some(r => r.sid === id) && byId[id]).map(id => ({ key: 'x' + id, sid: id, pack: 1, unit: byId[id].unit, spec: '' }))
   const rows = [...tplRows, ...extraRows]
   const chosen = rows.filter(r => num(qty[r.key]) > 0)
@@ -56,13 +63,17 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const shown = rqt ? rows.filter(r => [byId[r.sid].name, byId[r.sid].category, r.spec].join(' ').toLowerCase().includes(rqt)) : rows
   const pieces = r => num(qty[r.key]) * r.pack
 
-  function selectSheet(s) { setSheet(s); setQty({}); setExtra([]); setTplEdit(false); setRq('') }
+  function selectSheet(f) {
+    setTplEdit(false)
+    if (f === GEN) { setGen(!gen); return }
+    setSheet(sheet === f ? '' : f); setQty({}); setExtra([]); setRq('')   // 換酒店清單：每間規格唔同，已填數量清空
+  }
 
   async function saveCfg() {
     const pack = Math.max(1, num(cfg.pack)), unit = (cfg.unit || '').trim() || '件'
     try {
       if (cfg.tplId) await api.dbUpdate('supply_req_tpl', cfg.tplId, { pack, unit_label: unit, spec: `${pack}pcs/${unit}` })
-      else await api.dbInsertMany('supply_req_tpl', [{ sheet, supply_id: cfg.supply.id, sort_order: tpl.filter(t => t.sheet === sheet).length + 1, pack, unit_label: unit, spec: `${pack}pcs/${unit}` }])
+      else await api.dbInsertMany('supply_req_tpl', [{ sheet: editSheet, supply_id: cfg.supply.id, sort_order: tpl.filter(t => t.sheet === editSheet).length + 1, pack, unit_label: unit, spec: `${pack}pcs/${unit}` }])
       setCfg(null); await loadTpl()
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
@@ -79,7 +90,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
     if (!src) return
     const items = tpl.filter(t => t.sheet === src).sort((a, b) => a.sort_order - b.sort_order).filter(t => !tplRows.some(r => r.sid === t.supply_id))
     if (!items.length) { toast('該單沒有可複製的清單'); return }
-    try { await api.dbInsertMany('supply_req_tpl', items.map((t, i) => ({ sheet, supply_id: t.supply_id, sort_order: tplRows.length + i + 1, pack: t.pack, unit_label: t.unit_label, spec: t.spec }))); await loadTpl(); toast(`已複製 ${items.length} 項`) } catch (ex) { toast('複製失敗：' + ex.message) }
+    try { await api.dbInsertMany('supply_req_tpl', items.map((t, i) => ({ sheet: editSheet, supply_id: t.supply_id, sort_order: tplRows.length + i + 1, pack: t.pack, unit_label: t.unit_label, spec: t.spec }))); await loadTpl(); toast(`已複製 ${items.length} 項`) } catch (ex) { toast('複製失敗：' + ex.message) }
   }
 
   async function submit() {
@@ -87,7 +98,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
     setBusy(true)
     try {
       const batch = newBatch()
-      await api.dbInsertMany('supply_moves', chosen.map(r => ({ supply_id: r.sid, kind: 'out', qty: pieces(r), happened_on: today(), note: ['領用單', sheet, floor, r.pack > 1 ? `${num(qty[r.key])}${r.unit}×${r.pack}` : '', note.trim()].join(SEP), by_name: who || '', batch_id: batch })))
+      await api.dbInsertMany('supply_moves', chosen.map(r => ({ supply_id: r.sid, kind: 'out', qty: pieces(r), happened_on: today(), note: ['領用單', label, floor, r.pack > 1 ? `${num(qty[r.key])}${r.unit}×${r.pack}` : '', note.trim()].join(SEP), by_name: who || '', batch_id: batch })))
       toast(`已提交，已扣減 ${chosen.length} 項庫存`)
       setPrev(false); setQty({}); setExtra([]); setNote(''); loadSup()
     } catch (ex) { toast('提交失敗：' + ex.message) }
@@ -105,19 +116,19 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
 
   if (!sup) return <div className="note">載入中…</div>
   const pickList = sup.filter(s => s.status !== '停用' && !rows.some(r => r.sid === s.id) && (!pq.trim() || [s.name, s.category].join(' ').toLowerCase().includes(pq.trim().toLowerCase())))
-  const ready = sheet && floor
+  const ready = sel.length > 0 && floor
 
   return (
     <>
       <div className="chips" style={{ margin: '4px 0 8px', alignItems: 'center' }}>
         <button className={`chip ${view === 'form' ? 'on' : ''}`} onClick={() => setView('form')}>填領用單</button>
         {canEdit && <button className={`chip ${view === 'hist' ? 'on' : ''}`} onClick={() => setView('hist')}>領用記錄</button>}
-        {view === 'form' && sheet && canEdit && (
+        {view === 'form' && sel.length > 0 && canEdit && (
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
             {tplEdit && (
               <select className="df-sel" value="" onChange={e => copyFrom(e.target.value)} style={{ maxWidth: 170 }}>
                 <option value="">複製其他清單…</option>
-                {sheets.filter(f => f !== sheet && tpl.some(t => t.sheet === f)).map(f => <option key={f} value={f}>{f}</option>)}
+                {sheets.filter(f => f !== editSheet && tpl.some(t => t.sheet === f)).map(f => <option key={f} value={f}>{f}</option>)}
               </select>
             )}
             <button className={`chip ${tplEdit ? 'on' : ''}`} onClick={() => setTplEdit(!tplEdit)}>{tplEdit ? '完成編輯' : '⚙ 編輯清單'}</button>
@@ -132,17 +143,18 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           <p className="req-time"><b>{fmtTime(now)}</b><small>提交時自動記錄</small></p>
           <div className="bh-grp">配貨清單</div>
           <div className="chips" style={{ marginBottom: 8 }}>
-            {sheets.map(f => <button key={f} className={`chip ${sheet === f ? 'on' : ''}`} onClick={() => selectSheet(f)}>{f}</button>)}
+            {sheets.map(f => <button key={f} className={`chip ${(f === GEN ? gen : sheet === f) ? 'on' : ''}`} onClick={() => selectSheet(f)}>{f}</button>)}
           </div>
           <div className="bh-grp">樓層</div>
           <div className="chips" style={{ marginBottom: 8 }}>
             {FLOORS.map(f => <button key={f} className={`chip ${floor === f ? 'on' : ''}`} onClick={() => setFloor(f)}>{f}</button>)}
           </div>
-          {!sheet && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）</div>}
+          {sel.length === 0 && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）。「{GEN}」可與酒店清單一併選用</div>}
 
-          {sheet && (
+          {sel.length > 0 && (
             <>
-              <div className="bh-grp">{sheet} 配貨清單<span>{rows.length}</span></div>
+              <div className="bh-grp">{label} 配貨清單<span>{rows.length}</span></div>
+              {tplEdit && sel.length > 1 && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>編輯中：{editSheet}。要編輯「{GEN}」，請先取消選取酒店清單</p>}
               {rows.length === 0 && <div className="note">{canEdit ? '此單尚無清單，請按右上角「⚙ 編輯清單」，再按右下角「＋」加入物品，或複製其他清單' : '此單尚無清單，請聯絡倉管'}</div>}
               <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物品" value={rq} onChange={e => setRq(e.target.value)} /></div>
               {rqt && shown.length === 0 && <div className="note">找不到「{rq.trim()}」，可按右下角「＋」加入其他物品</div>}
@@ -217,7 +229,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
       {pick && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setPick(false) }}>
           <div className="sheet">
-            <h2>{tplEdit ? `加入 ${sheet} 清單` : '加其他物品'}</h2>
+            <h2>{tplEdit ? `加入 ${editSheet} 清單` : '加其他物品'}</h2>
             <input className="search-inp" placeholder="🔍 搜尋物資" value={pq} onChange={e => setPq(e.target.value)} autoFocus />
             <div style={{ maxHeight: '50vh', overflow: 'auto', marginTop: 8 }}>
               {pickList.slice(0, 80).map(s => <button key={s.id} className="btn ghost" style={{ display: 'block', width: '100%', textAlign: 'left', margin: '0 0 6px' }} onClick={() => addPick(s)}>{s.name}<small style={{ color: 'var(--sub)' }}>　{s.category} · 庫存 {fmt(s.stock)}</small></button>)}
@@ -246,7 +258,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
       {prev && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget && !busy) setPrev(false) }}>
           <div className="sheet">
-            <h2>確認領用單：{sheet}　{floor}</h2>
+            <h2>確認領用單：{label}　{floor}</h2>
             <p className="req-time"><span>填表時間</span><b>{fmtTime(now)}</b></p>
             <p className="src-note">提交後會即時扣除庫存。如填寫錯誤，倉管可在「領用記錄」整張撤銷。</p>
             <div className="bh-batches">
@@ -268,7 +280,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           </div>
         </div>
       )}
-      {view === 'form' && sheet && (canSubmit || tplEdit) && <button className="fab" aria-label={tplEdit ? '加入清單' : '加其他物品'} title={tplEdit ? '加入清單' : '加其他物品'} onClick={() => setPick(true)}>＋</button>}
+      {view === 'form' && sel.length > 0 && (canSubmit || tplEdit) && <button className="fab" aria-label={tplEdit ? '加入清單' : '加其他物品'} title={tplEdit ? '加入清單' : '加其他物品'} onClick={() => setPick(true)}>＋</button>}
       {undo && <Confirm text="會撤銷整張領用單，所有項目的庫存會還原。" onConfirm={() => doUndo(undo)} onCancel={() => setUndo(null)} />}
     </>
   )
