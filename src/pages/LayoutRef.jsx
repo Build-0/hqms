@@ -49,6 +49,8 @@ export default function LayoutRef({ session }) {
     try {
       await Promise.all([api.dbUpdate(TABLE, r.id, { sort_order: o.sort_order }), api.dbUpdate(TABLE, o.id, { sort_order: r.sort_order })])
       await load()
+      setForm(f => (f && f.id === r.id ? { ...f, sort_order: o.sort_order } : f))
+      toast('次序已更新')
     } catch (e) { toast(e.message) }
   }
   async function remove() {
@@ -77,20 +79,16 @@ export default function LayoutRef({ session }) {
       {years.map(y => (
         <div key={y}>
           <div className="bh-grp">{y ? `${y} 年度` : '未分年份'}{cat === '消防檢查' ? ' 消防檢查' : ''}<span>{list.filter(r => (r.year || '') === y).length}</span></div>
-          {list.filter(r => (r.year || '') === y).map(r => (
-            <div className="card" key={r.id} style={{ marginBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <b style={{ flex: 1, fontSize: 16 }}>{r.title}</b>
-                {canEdit && <>
-                  <button className="mini" aria-label="上移" onClick={() => move(r, -1)}>▲</button>
-                  <button className="mini" aria-label="下移" onClick={() => move(r, 1)}>▼</button>
-                  <button className="mini" onClick={() => open(r)}>編輯</button>
-                </>}
+          <div className="lr-grid">
+            {list.filter(r => (r.year || '') === y).flatMap(r => (r.photos || []).map((p, i) => (
+              <div className="lr-card" key={r.id + '-' + i}>
+                <img src={p} alt={r.title} loading="lazy" onClick={() => setBig(p)} />
+                <b>{r.title}{r.photos.length > 1 ? `（${i + 1}/${r.photos.length}）` : ''}</b>
+                {r.note && i === 0 && <small>{r.note}</small>}
+                {canEdit && i === 0 && <button className="mini" onClick={() => open(r)}>編輯</button>}
               </div>
-              {r.note && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px', whiteSpace: 'pre-wrap' }}>{r.note}</p>}
-              {(r.photos || []).map((p, i) => <img key={i} src={p} alt={r.title} loading="lazy" onClick={() => setBig(p)} style={{ width: '100%', display: 'block', borderRadius: 10, marginTop: i ? 8 : 0, cursor: 'zoom-in' }} />)}
-            </div>
-          ))}
+            )))}
+          </div>
         </div>
       ))}
       {big && <Lightbox src={big} onClose={() => setBig(null)} />}
@@ -103,6 +101,10 @@ export default function LayoutRef({ session }) {
             <div className="f-row"><label>標題</label><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="例如：工作間內（保持大門關閉）" /></div>
             <div className="f-row"><label>備註（選填）</label><textarea rows={2} value={form.note || ''} onChange={e => setForm({ ...form, note: e.target.value })} /></div>
             <PhotoField label="參考相片" photos={form.photos} onChange={photos => setForm({ ...form, photos })} max={6} />
+            {form.id && <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+              <button type="button" className="btn ghost" onClick={() => move(form, -1)}>▲ 排前</button>
+              <button type="button" className="btn ghost" onClick={() => move(form, 1)}>▼ 排後</button>
+            </div>}
             <button className="btn" disabled={busy} onClick={save}>{busy ? '儲存中…' : '儲存'}</button>
             {form.id && <button className="btn danger" onClick={() => setDel(form)}>刪除</button>}
             <button className="btn ghost" onClick={() => setForm(null)}>取消</button>

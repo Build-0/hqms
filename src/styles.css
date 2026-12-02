@@ -1823,3 +1823,10 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 .boh-sec{margin-bottom:6px}
 .boh-sec .bh-grp{margin:20px 10px 2px;font-size:15px}
 .df-wrap .home-grid.boh-grid.boh-grid{padding:12px 10px 10px !important}
+/* 擺放參考圖：手機一行兩張縮圖，點按放大 */
+.lr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.lr-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lr-card img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:8px;cursor:zoom-in;display:block}
+.lr-card b{font-size:13px;line-height:1.4}
+.lr-card small{font-size:12px;color:var(--sub);white-space:pre-wrap}
+.lr-card .mini{margin-top:auto;align-self:flex-end}
