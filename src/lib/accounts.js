@@ -35,7 +35,8 @@ export const ITEMS = [
   { id: 'cyclic', group: '房間管理', label: '清潔要點' },
   { id: 'deepclean', group: '房間管理', label: '深度清潔記錄', add: true },
   { id: 'complaint', group: '房間管理', label: '客訴管理' },
-  { id: 'hskp', group: '房間管理', label: '房務資訊（餐廳、巴士、價目表）' },
+  { id: 'hskp', group: '其他', label: '房務資訊（餐廳、巴士、價目表）' },
+  { id: 'layoutref', group: '其他', label: '擺放參考圖（消防檢查、制服房、公共地區）' },
   { id: 'boh', group: '後勤管理', label: '後勤管理（整個模組）' },
   { id: 'uniform', group: '後勤管理', label: '制服與布草管理' },
   { id: 'writeoff', group: '後勤管理', label: '報銷與遺失管理' },
@@ -54,6 +55,7 @@ export const LEVEL_LABEL = { none: '無', view: '查看', add: '新增', edit: '
 export function itemDefault(s, id) {
   if (!s) return 'edit'
   if (id === 'uniform' || id === 'writeoff' || id === 'roomsale') return s.dev ? 'edit' : 'none'   // 開發中：預設只有開發者可入
+  if (id === 'layoutref') return s.dev || s.role === 'admin' ? 'edit' : 'view'   // 擺放參考圖：全員可看，開發者／管理員可編輯
   if (id === 'dmgquote') return s.dev || s.role === 'admin' || s.role === 'store' ? 'edit' : 'none'   // 破損報價：開發者／管理員／倉管員可編輯
   if (id === 'supply_req') return s.dev || s.role === 'admin' || s.role === 'store' ? 'edit' : s.role === 'supervisor' ? 'add' : 'none'   // 領用單：開發者／管理員／倉管員可編輯；樓層主管可填單
   const r = s.role

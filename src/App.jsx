@@ -21,7 +21,7 @@ import PermAdmin from './components/PermAdmin'
 import UsageAdmin from './components/UsageAdmin'
 import { startUsage } from './lib/usage'
 import UniformPage from './pages/UniformPage'
-import HskpInfo from './pages/HskpInfo'
+import Other from './pages/Other'
 import { toast } from './lib/toast'
 import { Ordered, OrderSettingsRow } from './lib/cardOrder'
 
@@ -38,7 +38,7 @@ const MODULES = [
   { id: 'defect', icon: 'wrench', label: '缺陷管理', color: '#b5603a', top: true, Page: Defects },
   { id: 'uniform', sub: '制服庫存', icon: 'shirt', label: '制服與布草管理', color: '#8f7ac9', top: true, dev: true, Page: UniformPage },
   { id: 'complaint', sub: '記錄、統計與月報', icon: 'chat', label: '客訴管理', color: '#c0564f', Page: Complaints },
-  { id: 'hskp', sub: '餐廳、巴士、設施、價目', icon: 'hotel', label: '房務資訊', color: '#7ba05b', Page: HskpInfo },
+  { id: 'other', sub: '擺放參考圖、房務資訊', icon: 'hotel', label: '其他', color: '#7ba05b', top: true, Page: Other },
 ]
 // 首頁系統卡（次序：房間管理、缺陷管理、公共地區、後勤管理、制服與布草管理）
 const SYSTEMS = [
@@ -47,6 +47,7 @@ const SYSTEMS = [
   { id: 'public', icon: 'people', label: '公共地區', sub: '崗位、看板、員工', color: '#8a6d3b' },
   { id: 'boh', icon: 'box', label: '後勤管理', sub: '物資、庫存、設備', color: '#4a6fa5' },
   { id: 'uniform', icon: 'shirt', label: '制服與布草管理', sub: '制服庫存', color: '#8f7ac9', dev: true },
+  { id: 'other', icon: 'hotel', label: '其他', sub: '擺放參考圖、房務資訊', color: '#7ba05b' },
 ]
 const WD = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -137,7 +138,7 @@ export default function App() {
 
   if (api.isOpen && !session) return <Gate onOk={setSessionState} big={big} onBig={() => setBig(b => !b)} />
   const cur0 = MODULES.find(m => m.id === tab)
-  api.setReadOnly(!!session && (cur0 ? (cur0.id !== 'public' && itemLevel(session, cur0.id) !== 'edit' && !(cur0.id === 'boh' && ['add', 'edit'].includes(itemLevel(session, 'supply_req')))) : permsOf(session).quality !== 'edit'))
+  api.setReadOnly(!!session && (cur0 ? (cur0.id !== 'public' && cur0.id !== 'other' && itemLevel(session, cur0.id) !== 'edit' && !(cur0.id === 'boh' && ['add', 'edit'].includes(itemLevel(session, 'supply_req')))) : permsOf(session).quality !== 'edit'))
   if (user === undefined) return null
   if (!user) return <Login onLogin={setUser} />
 
@@ -148,9 +149,9 @@ export default function App() {
   const lvl = id => itemLevel(session, id)
   const showSys = sy => !sy.dev || lvl(sy.id) !== 'none' || (!!session && session.role === 'admin')
   const qMods = MODULES.filter(m => !m.embed && !m.top)
-  const locked = id => !!session && (id === 'public' ? ITEMS.filter(i => i.id.startsWith('pa_')).every(i => lvl(i.id) === 'none') : id === 'quality' ? qMods.every(m => lvl(m.id) === 'none') : lvl(id) === 'none' && (id !== 'boh' || lvl('supply_req') === 'none'))
+  const locked = id => !!session && (id === 'public' ? ITEMS.filter(i => i.id.startsWith('pa_')).every(i => lvl(i.id) === 'none') : id === 'other' ? ['hskp', 'layoutref'].every(i => lvl(i) === 'none') : id === 'quality' ? qMods.every(m => lvl(m.id) === 'none') : lvl(id) === 'none' && (id !== 'boh' || lvl('supply_req') === 'none'))
   // 即使被封鎖的頁面（例如舊分頁狀態）也一律退回首頁
-  if (tab !== 'home' && session && (((cur && cur.id === 'boh') && locked('boh')) || ((cur && cur.id === 'defect') && locked('defect')) || ((cur && cur.id === 'public') && locked('public')) || ((cur && cur.id === 'uniform') && locked('uniform')) || ((tab === 'quality' || (cur && !cur.embed && !cur.top)) && locked('quality')))) setTimeout(() => setTab('home'), 0)
+  if (tab !== 'home' && session && (((cur && cur.id === 'boh') && locked('boh')) || ((cur && cur.id === 'defect') && locked('defect')) || ((cur && cur.id === 'public') && locked('public')) || ((cur && cur.id === 'other') && locked('other')) || ((cur && cur.id === 'uniform') && locked('uniform')) || ((tab === 'quality' || (cur && !cur.embed && !cur.top)) && locked('quality')))) setTimeout(() => setTab('home'), 0)
   // 只有查房記錄權限（樓層主管）的帳號：其他品質模組一律退回首頁
   if (session && cur && !cur.embed && !cur.top && lvl(cur.id) === 'none') setTimeout(() => setTab('home'), 0)
   const hardReload = () => { location.href = location.pathname + '?v=' + Date.now() }
@@ -283,7 +284,7 @@ export default function App() {
             if (api.isOpen) { await api.signOut(); clearSession(); setTab('home'); setSessionState(null) } else { await api.signOut(); setUser(null) }
           }} />
       )}
-      {<Ordered okey="home" bar={false} idOf={x => x[0]} items={[['quality', '房間', 'clipcheck'], ['defect', '缺陷', 'wrench'], ['public', '公共', 'people'], ['boh', '後勤', 'box'], ['uniform', '制服與布草管理', 'shirt']].filter(([id]) => id !== 'uniform' || showSys({ id, dev: true }))}>{ord => (() => {
+      {<Ordered okey="home" bar={false} idOf={x => x[0]} items={[['quality', '房間', 'clipcheck'], ['defect', '缺陷', 'wrench'], ['public', '公共', 'people'], ['boh', '後勤', 'box'], ['uniform', '制服與布草管理', 'shirt'], ['other', '其他', 'book']].filter(([id]) => id !== 'uniform' || showSys({ id, dev: true }))}>{ord => (() => {
         // 底部導覽最多 5 格：項目多過 5 個時，首頁 + 排頭三個留低，其餘（例如後勤、開發中模組）收入「更多」；次序跟首頁「排序」
         const all = [['home', '首頁', 'hotel'], ...ord]
         const many = all.length > 5
@@ -291,7 +292,7 @@ export default function App() {
         const more = many ? all.slice(4) : []
         const devId = () => false
         const tapItem = (id, label) => { const lock = id !== 'home' && locked(id); if (lock) toast(devId(id) ? '開發中，暫時未開放' : '此帳號沒有權限進入「' + label + '」'); else { setMoreOpen(false); go(id) } }
-        const area = ['boh', 'defect', 'public', 'uniform'].includes(tab) ? tab : tab === 'home' ? 'home' : 'quality'
+        const area = ['boh', 'defect', 'public', 'uniform', 'other'].includes(tab) ? tab : tab === 'home' ? 'home' : 'quality'
         return (
           <>
             <nav className="gnav" aria-label="主導覽">
