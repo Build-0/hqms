@@ -28,12 +28,12 @@ export default function LayoutRef({ session }) {
 
   const list = (rows || []).filter(r => r.cat === cat)
   const years = [...new Set(list.map(r => r.year || ''))].sort((a, b) => b.localeCompare(a))
-  const count = c => (rows || []).filter(r => r.cat === c).length
+  const count = c => (rows || []).filter(r => r.cat === c && r.photos?.length).length
 
   const open = r => setForm(r ? { ...r, photos: r.photos || [] } : { cat, year: String(new Date().getFullYear()), title: '', note: '', photos: [] })
   async function save() {
     if (!form.title.trim()) return toast('請輸入標題')
-    if (!form.photos.length) return toast('請最少加入一張相片')
+    if (!form.photos.length && !(form.note || '').trim()) return toast('請加入相片或文字')
     setBusy(true)
     try {
       const body = { cat: form.cat, year: (form.year || '').trim() || null, title: form.title.trim(), note: (form.note || '').trim() || null, photos: form.photos, updated_at: new Date().toISOString(), updated_by: session ? session.name || session.key : null }
@@ -78,7 +78,14 @@ export default function LayoutRef({ session }) {
       {rows && !list.length && <p className="note">「{cat}」暫時未有參考圖{canEdit ? '，按上面「新增參考圖」加入' : ''}。</p>}
       {years.map(y => (
         <div key={y}>
-          <div className="bh-grp">{y ? `${y} 年度` : '未分年份'}{cat === '消防檢查' ? ' 消防檢查' : ''}<span>{list.filter(r => (r.year || '') === y).length}</span></div>
+          <div className="bh-grp">{y ? `${y} 年度` : '未分年份'}{cat === '消防檢查' ? ' 消防檢查' : ''}<span>{list.filter(r => (r.year || '') === y && r.photos?.length).length}</span></div>
+          {list.filter(r => (r.year || '') === y && !r.photos?.length).map(r => (
+            <details className="lr-note" key={r.id} open>
+              <summary>{r.title}</summary>
+              <p>{r.note}</p>
+              {canEdit && <button className="mini" onClick={() => open(r)}>編輯</button>}
+            </details>
+          ))}
           <div className="lr-grid">
             {list.filter(r => (r.year || '') === y).flatMap(r => (r.photos || []).map((p, i) => (
               <div className="lr-card" key={r.id + '-' + i}>
@@ -99,7 +106,7 @@ export default function LayoutRef({ session }) {
             <div className="f-row"><label>類別</label><select value={form.cat} onChange={e => setForm({ ...form, cat: e.target.value })}>{LAYOUT_CATS.map(c => <option key={c}>{c}</option>)}</select></div>
             <div className="f-row"><label>年份（例如 2026）</label><input value={form.year || ''} onChange={e => setForm({ ...form, year: e.target.value })} inputMode="numeric" /></div>
             <div className="f-row"><label>標題</label><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="例如：工作間內（保持大門關閉）" /></div>
-            <div className="f-row"><label>備註（選填）</label><textarea rows={2} value={form.note || ''} onChange={e => setForm({ ...form, note: e.target.value })} /></div>
+            <div className="f-row"><label>文字（相片備註；不加相片則顯示為通告）</label><textarea rows={form.photos.length ? 2 : 10} value={form.note || ''} onChange={e => setForm({ ...form, note: e.target.value })} /></div>
             <PhotoField label="參考相片" photos={form.photos} onChange={photos => setForm({ ...form, photos })} max={6} />
             {form.id && <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
               <button type="button" className="btn ghost" onClick={() => move(form, -1)}>▲ 排前</button>

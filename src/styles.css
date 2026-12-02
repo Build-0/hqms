@@ -1830,3 +1830,7 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 .lr-card b{font-size:13px;line-height:1.4}
 .lr-card small{font-size:12px;color:var(--sub);white-space:pre-wrap}
 .lr-card .mini{margin-top:auto;align-self:flex-end}
+.lr-note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.lr-note summary{font-weight:700;font-size:15px;cursor:pointer;line-height:1.5}
+.lr-note p{margin:10px 0 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.lr-note .mini{display:block;margin:8px 0 0 auto}
