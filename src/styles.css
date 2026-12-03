@@ -1848,3 +1848,5 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .sup-acts button span{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
 .sup-acts button:active{opacity:.7}
 .df-wrap .fstk.nt{top:calc(72px + env(safe-area-inset-top,0px))}
+/* 領用單填表時間：與上下內容保持距離 */
+.req-time{margin:12px 2px 14px;line-height:1.5;align-items:center}
