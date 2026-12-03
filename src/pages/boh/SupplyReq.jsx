@@ -96,9 +96,10 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
 
   function selectSheet(f) {
     setTplEdit(false); setExtra([]); setRq('')   // 已填數量按樓層及清單保留在 draft
-    if (f === GEN) setGen(!gen)
-    else setSheet(sheet === f ? '' : f)
+    if (f === GEN) { setGen(true); setSheet('') }
+    else { setGen(false); setSheet(f) }
   }
+  function selectHotel(f) { setTplEdit(false); setExtra([]); setRq(''); setSheet(f) }   // 通用物資記在哪間酒店名下
 
   async function saveCfg() {
     const pack = Math.max(1, num(cfg.pack)), unit = (cfg.unit || '').trim() || '件'
@@ -175,13 +176,24 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           <div className="bh-grp">填表時間</div>
           <p className="req-time"><b>{fmtTime(now)}</b><small>提交時自動記錄</small></p>
           <div className="bh-grp">配貨清單</div>
-          <div className="chips" style={{ marginBottom: 8 }}>
-            {sheets.map(f => <button key={f} className={`chip ${(f === GEN ? gen : sheet === f) ? 'on' : ''}`} onClick={() => selectSheet(f)}>{f}</button>)}
-          </div>
+          <select className="df-sel req-sel" value={gen ? GEN : sheet} onChange={e => selectSheet(e.target.value)}>
+            <option value="">請選擇配貨清單</option>
+            {sheets.map(f => <option key={f} value={f}>{f}</option>)}
+          </select>
+          {gen && (
+            <>
+              <div className="bh-grp">酒店（可不指定）</div>
+              <select className="df-sel req-sel" value={sheet} onChange={e => selectHotel(e.target.value)}>
+                <option value="">不指定酒店</option>
+                {sheets.filter(f => f !== GEN).map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+            </>
+          )}
           <div className="bh-grp">樓層</div>
-          <div className="chips" style={{ marginBottom: 8 }}>
-            {FLOORS.map(f => <button key={f} className={`chip ${floor === f ? 'on' : ''}`} onClick={() => { setFloor(f); setExtra([]); setRq('') }}>{f}{groups.some(g => g.floor === f) ? ' ✓' : ''}</button>)}
-          </div>
+          <select className="df-sel req-sel" value={floor} onChange={e => { setFloor(e.target.value); setExtra([]); setRq('') }}>
+            <option value="">請選擇樓層</option>
+            {FLOORS.map(f => <option key={f} value={f}>{f}{groups.some(g => g.floor === f) ? '　✓ 已填' : ''}</option>)}
+          </select>
           {groups.length > 0 && !tplEdit && (
             <>
               <div className="bh-grp">已填未提交<span>{groups.length}</span></div>
@@ -195,7 +207,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
               </div>
             </>
           )}
-          {sel.length === 0 && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）。「{GEN}」是三間酒店共用的物品，揀咗之後可以再揀酒店</div>}
+          {sel.length === 0 && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）。「{GEN}」是三間酒店共用的物品，選擇後可再指定酒店</div>}
 
           {sel.length > 0 && (
             <>
