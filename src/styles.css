@@ -1840,4 +1840,5 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 .lr-cover em{font-style:normal;font-size:11px;opacity:.75}
 /* 標題列路徑較長：縮小字體並容許換行 */
 header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
-.df-sel.req-sel{display:block;width:100%;max-width:none;margin:0 0 10px;font-size:16px;min-height:46px}
+.req-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.req-pick .df-sel{width:100%;min-width:0;max-width:none;margin:0;font-size:16px;min-height:46px}

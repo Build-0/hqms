@@ -13,6 +13,8 @@ const GEN = '通用物資'   // 可與任何一間酒店的清單同時選用
 const SHEETS = ['歐舒丹', 'LINE FRIENDS', '葡京人', GEN]
 const FLOORS = ['3樓', '4樓', '5樓', '6樓', '7樓', '8樓', '9樓', '10樓', '11樓', '12樓', '公共區域', '其他']
 const SEP = '｜'
+// 樓層所屬酒店：領通用物資時按樓層自動記在該酒店名下，毋須另行選擇
+const hotelOf = f => { const n = parseInt(f, 10); return n === 3 ? 'LINE FRIENDS' : n >= 4 && n <= 10 ? '葡京人' : n >= 11 && n <= 12 ? '歐舒丹' : '' }
 const newBatch = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 8))
 const fmtTime = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 const fmt = n => Number(n).toLocaleString('en-US')
@@ -59,12 +61,13 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const byId = useMemo(() => Object.fromEntries((sup || []).map(s => [s.id, s])), [sup])
   const sheets = [...SHEETS, ...new Set(tpl.map(t => t.sheet).filter(f => !SHEETS.includes(f)))]
   const sel = [sheet, gen ? GEN : ''].filter(Boolean)
-  const label = gen ? (sheet ? `${sheet}（${GEN}）` : GEN) : sheet
+  const hotel = gen ? hotelOf(floor) : sheet
+  const label = gen ? (hotel ? `${hotel}（${GEN}）` : GEN) : sheet
   const editSheet = gen ? GEN : sheet              // 編輯清單時針對嘅清單
   const rowsOf = f => tpl.filter(t => t.sheet === f && byId[t.supply_id]).sort((a, b) => a.sort_order - b.sort_order)
     .map(t => ({ key: 't' + t.id, tplId: t.id, sid: t.supply_id, pack: t.pack || 1, unit: t.unit_label || byId[t.supply_id].unit, spec: t.spec }))
   // 通用物資清單：三間酒店用同一份物品；酒店本身清單有同一物品嘅話，規格（每箱件數）跟返該酒店
-  const hotelRows = sheet ? rowsOf(sheet) : []
+  const hotelRows = hotel ? rowsOf(hotel) : []
   const tplRows = tplEdit ? rowsOf(editSheet) : gen ? rowsOf(GEN).map(r => { const h = hotelRows.find(x => x.sid === r.sid); return h ? { ...r, pack: h.pack, unit: h.unit, spec: h.spec } : r }) : rowsOf(sheet)
   const lines = Object.entries(draft).filter(([, d]) => num(d.q) > 0 && byId[d.sid]).map(([k, d]) => ({ ...d, k }))
   const here = lines.filter(d => d.floor === floor && d.label === label)
@@ -100,7 +103,6 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
     if (f === GEN) { setGen(true); setSheet('') }
     else { setGen(false); setSheet(f) }
   }
-  function selectHotel(f) { setTplEdit(false); setExtra([]); setRq(''); setSheet(f) }   // 通用物資記在哪間酒店名下
 
   async function saveCfg() {
     const pack = Math.max(1, num(cfg.pack)), unit = (cfg.unit || '').trim() || '件'
@@ -175,27 +177,17 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
       {view === 'form' && (
         <>
           {!canSubmit && <p className="note" style={{ textAlign: 'left' }}>目前帳號只可查看，不能提交領用單</p>}
-          <div className="bh-grp">填表時間</div>
-          <p className="req-time"><b>{fmtTime(now)}</b><small>提交時自動記錄</small></p>
-          <div className="bh-grp">配貨清單</div>
-          <select className="df-sel req-sel" value={gen ? GEN : sheet} onChange={e => selectSheet(e.target.value)}>
-            <option value="">請選擇配貨清單</option>
-            {sheets.map(f => <option key={f} value={f}>{f}</option>)}
-          </select>
-          {gen && (
-            <>
-              <div className="bh-grp">酒店（可不指定）</div>
-              <select className="df-sel req-sel" value={sheet} onChange={e => selectHotel(e.target.value)}>
-                <option value="">不指定酒店</option>
-                {sheets.filter(f => f !== GEN).map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </>
-          )}
-          <div className="bh-grp">樓層</div>
-          <select className="df-sel req-sel" value={floor} onChange={e => { setFloor(e.target.value); setExtra([]); setRq('') }}>
-            <option value="">請選擇樓層</option>
-            {FLOORS.map(f => <option key={f} value={f}>{f}{groups.some(g => g.floor === f) ? '　✓ 已填' : ''}</option>)}
-          </select>
+          <p className="req-time"><span>填表時間</span><b>{fmtTime(now)}</b></p>
+          <div className="req-pick">
+            <select className="df-sel" aria-label="配貨清單" value={gen ? GEN : sheet} onChange={e => selectSheet(e.target.value)}>
+              <option value="">配貨清單</option>
+              {sheets.map(f => <option key={f} value={f}>{f}</option>)}
+            </select>
+            <select className="df-sel" aria-label="樓層" value={floor} onChange={e => { setFloor(e.target.value); setExtra([]); setRq('') }}>
+              <option value="">樓層</option>
+              {FLOORS.map(f => <option key={f} value={f}>{f}{groups.some(g => g.floor === f) ? '　✓' : ''}</option>)}
+            </select>
+          </div>
           {groups.length > 0 && !tplEdit && (
             <>
               <div className="bh-grp">已填未提交<span>{groups.length}</span></div>
@@ -209,12 +201,11 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
               </div>
             </>
           )}
-          {sel.length === 0 && <div className="note">請先選擇配貨清單（{SHEETS.join('／')}）。「{GEN}」是三間酒店共用的物品，選擇後可再指定酒店</div>}
-
+          {sel.length === 0 && <div className="note">請先選擇配貨清單及樓層</div>}
           {sel.length > 0 && (
             <>
               <div className="bh-grp">{label} 配貨清單<span>{rows.length}</span></div>
-              {gen && sheet && !tplEdit && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>通用物資（三間酒店共用），今次領用記在「{sheet}」名下</p>}
+              {gen && hotel && !tplEdit && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>按樓層記在「{hotel}」名下</p>}
               {tplEdit && gen && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>編輯中：通用物資清單（三間酒店共用）</p>}
               {rows.length === 0 && <div className="note">{canEdit ? '此單尚無清單，請按右上角「⚙ 編輯清單」，再按右下角「＋」加入物品，或複製其他清單' : '此單尚無清單，請聯絡倉管'}</div>}
               {!floor && !tplEdit && canSubmit && <p className="note" style={{ textAlign: 'left', color: 'var(--red)', margin: '0 0 6px' }}>請先選擇樓層，再填寫數量</p>}
