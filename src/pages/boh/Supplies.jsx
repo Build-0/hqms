@@ -1,4 +1,4 @@
-import { useBack } from '../../lib/nav'
+import { useBack, useCrumb } from '../../lib/nav'
 import { useEffect, useState } from 'react'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
@@ -38,6 +38,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope }) {
   const loadMv = () => api.dbSelect('supply_moves', { order: 'happened_on', asc: false }).then(setMv).catch(ex => { toast('讀取記錄失敗：' + ex.message); setMv(prev => prev || []) })
   useEffect(() => { loadMv() }, [])
   useBack(sub === 'log' || sub === 'req', () => setSub('list'), 2)
+  useCrumb(sub === 'log' ? '異動記錄' : '', 2)
 
   const active = s => s.status !== '停用'
   const low = s => active(s) && num(s.min_stock) > 0 && num(s.stock) < num(s.min_stock)

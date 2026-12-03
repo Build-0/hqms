@@ -3,7 +3,7 @@ import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { todayStr } from '../../lib/dates'
 import { Ordered } from '../../lib/cardOrder'
-import { useBack } from '../../lib/nav'
+import { useBack, useCrumb } from '../../lib/nav'
 import Icon from '../../components/Icon'
 import { ToolBar, ExportBtn } from '../../components/ui'
 import { ReportModal, ListReport } from '../../components/Reports'
@@ -27,6 +27,7 @@ export default function RoomSale({ edit }) {
   const [err, setErr] = useState('')
   const [cat, setCat] = useState(null)
   useBack(!!cat, () => setCat(null))
+  useCrumb(cat || '', 2)
   const load = () => api.dbSelect('room_sale_items', { order: 'sort_order' }).then(r => { setItems(r); setErr('') }).catch(ex => { setErr(ex.message); setItems(prev => prev || []) })
   useEffect(() => { load() }, [])
   if (!items) return <div className="note">載入中…</div>

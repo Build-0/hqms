@@ -14,7 +14,7 @@ import Icon from './components/Icon'
 import Embed from './components/Embed'
 import Gate from './components/Gate'
 import PublicAreas from './pages/PublicAreas'
-import { runBack } from './lib/nav'
+import { runBack, useCrumbs } from './lib/nav'
 import Confirm from './components/Confirm'
 import { getSession, clearSession, applyOverride, permsOf, itemLevel, ITEMS, ROLE_LABEL } from './lib/accounts'
 import PermAdmin from './components/PermAdmin'
@@ -52,6 +52,7 @@ const SYSTEMS = [
 const WD = ['日', '一', '二', '三', '四', '五', '六']
 
 export default function App() {
+  const crumbs = useCrumbs()   // 目前頁面內的子層名稱
   const [user, setUser] = useState(undefined) // undefined = 載入中
   const [tab, setTab] = useState('home')
   const [msg, setMsg] = useState('')
@@ -168,7 +169,8 @@ export default function App() {
     setRefreshing(false)
   }
   const goBack = () => setTab(cur && !cur.embed && !cur.top ? 'quality' : 'home')
-  const title = cur ? cur.label : inQuality ? '房間管理' :'客房公區管理系統'
+  const path = [...(cur && !cur.embed && !cur.top ? ['房間管理'] : []), cur ? cur.label : inQuality ? '房間管理' : '客房公區管理系統', ...(cur ? crumbs : [])]
+  const title = path.join(' · ')
   return (
     <div className={`phone ${session && cur && !cur.embed && !cur.top && lvl(cur.id) !== 'edit' && lvl(cur.id) !== 'add' ? 'ro' : ''}`}>
       <header className={tab === 'home' ? 'hdr-home' : ''}>
@@ -176,7 +178,7 @@ export default function App() {
           {(cur || inQuality) && <button className="back-btn" onClick={() => { if (!runBack()) { cur ? goBack() : setTab('home') } }}>‹</button>}
           {(cur || inQuality) && <button className="back-btn home-btn" aria-label="返回主頁" title="返回主頁" onClick={() => setTab('home')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" /><path d="M10 19.5v-5h4v5" /></svg></button>}
           {cur && <span className="hdr-ico" style={{ background: 'rgba(255,255,255,.2)' }}><Icon name={cur.icon} size={18} color="#fff" /></span>}
-          <h1 style={{ flex: 1 }}>{title}</h1>
+          <h1 className={path.length > 1 ? 'crumb' : ''} style={{ flex: '1 1 0', minWidth: 0 }}>{title}</h1>
           <button className="hdr-gear" onClick={() => setSettings(true)} aria-label="設定"><Icon name="gear" size={26} color="#fff" width={2} /></button>
         </div>
         {tab === 'home' && (

@@ -1,3 +1,4 @@
+import { useCrumb } from '../lib/nav'
 import { useEffect, useRef, useState } from 'react'
 import { TABS, SECTIONS, TV_NOTE, CHANNELS, FOOT } from '../data/hskpInfo'
 import { itemLevel } from '../lib/accounts'
@@ -12,6 +13,7 @@ const CELL = ['TD', 'TH', 'LI', 'P', 'H2', 'H3', 'H4']
 // 有編輯權限（權限管理 → 房務資訊 = 編輯）嘅人可以直接改字、加／刪行；改完存入資料庫，所有人見到最新版
 export default function HskpInfo({ session }) {
   const [tab, setTab] = useState(TABS[0].id)
+  useCrumb(TABS.find(t => t.id === tab)?.zh || '', 2)
   // 語言跟右上角「設定」：設定寫入 localStorage 再發出 pa-lang 事件
   const [en, setEn] = useState(() => { try { return localStorage.getItem('pa_lang') === 'en' } catch { return false } })
   useEffect(() => {

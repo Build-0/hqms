@@ -8,7 +8,7 @@ import { toast } from '../lib/toast'
 import Confirm from '../components/Confirm'
 import { PhotoGrid, PhotoField, Lightbox } from '../components/Photos'
 import Icon from '../components/Icon'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 import { ReportModal, ListReport } from '../components/Reports'
 
 // 匯出：先揀要匯出的分區，再按需要附上相片（與其他模組匯出一致）
@@ -50,6 +50,7 @@ export default function CyclicClean() {
   const [err, setErr] = useState('')
   const [sub, setSub] = useState(null)
   useBack(!!sub, () => setSub(null))     // null=三圓入口；'daily'|'cycle'|'deep'
+  useCrumb(SECTIONS.find(s => s.key === sub)?.title || '', 1)
   const [form, setForm] = useState(null)   // {id?, section, day, grp, text, wrong}
   const [daySheet, setDaySheet] = useState(null) // 月曆點中的日期
   const [confirmDel, setConfirmDel] = useState(null)

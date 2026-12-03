@@ -4,6 +4,7 @@ import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import { num, today } from './shared'
 import { SUP_FLOORS } from '../../lib/accounts'
+import { useCrumb } from '../../lib/nav'
 
 // 客房物資領用單：跟紙單一樣——每個品牌一張清單（歐舒丹／LINE FRIENDS／葡京人／通用物資），再揀樓層。
 // 數量按紙單單位（箱／盒／捆…）填，系統按規格乘返件數扣庫存。整張單同一個 batch_id，可整張撤銷。
@@ -20,6 +21,7 @@ export const floorOf = s => { const f = s && SUP_FLOORS[s.id || s.key]; return f
 
 export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const [view, setView] = useState('form')            // form／hist
+  useCrumb(view === 'hist' ? '領用記錄' : '填領用單', 3)
   const [sup, setSup] = useState(null)
   const [tpl, setTpl] = useState([])
   const [hist, setHist] = useState(null)

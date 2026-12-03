@@ -1838,3 +1838,5 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 .lr-cover span{font-size:34px;font-weight:800;letter-spacing:1px}
 .lr-cover strong{font-size:16px;line-height:1.5}
 .lr-cover em{font-style:normal;font-size:11px;opacity:.75}
+/* 標題列路徑較長：縮小字體並容許換行 */
+header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}

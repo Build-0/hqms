@@ -1,3 +1,4 @@
+import { useCrumb } from '../lib/nav'
 import { useEffect, useMemo, useState } from 'react'
 import * as api from '../lib/api'
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
@@ -47,6 +48,7 @@ export default function Findings({ session }) {
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
   const [mode, setMode] = useState('rec')          // rec 記錄／perf 人員表現
+  useCrumb(mode === 'perf' ? '人員表現' : '', 1)
   const [staff, setStaff] = useState(false)
   const [choose, setChoose] = useState(false)     // 右下「＋」→ 揀記錄問題／做得好
   const [view, setView] = useState(null)        // 檢視中的一次記錄（batch）

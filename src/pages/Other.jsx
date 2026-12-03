@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { itemLevel } from '../lib/accounts'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 import Icon from '../components/Icon'
 import HskpInfo from './HskpInfo'
 import LayoutRef from './LayoutRef'
@@ -12,6 +12,7 @@ export default function Other({ session }) {
   const subs = SUBS.filter(([, , id]) => itemLevel(session, id) !== 'none')
   const [sub, setSub] = useState(() => (subs.length === 1 ? subs[0][0] : null))
   useBack(!!sub && subs.length > 1, () => setSub(null), 1)
+  useCrumb(sub ? SUBS.find(x => x[0] === sub)[1] : '', 1)
   if (!sub) {
     return (
       <div className="home-grid">

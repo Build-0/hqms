@@ -5,7 +5,7 @@ import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { ReportModal, ListReport } from '../components/Reports'
 import { toast } from '../lib/toast'
 import { todayStr } from '../lib/dates'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 import { itemLevel } from '../lib/accounts'
 import Confirm from '../components/Confirm'
 
@@ -78,6 +78,9 @@ export default function DeepClean({ session }) {
   const [delRow, setDelRow] = useState(null)
   const [master, setMaster] = useState(null)   // 總表：某項目全部樓層一張表
   useBack(!!yr, () => { if (master) setMaster(null); else if (item) setItem(null); else if (fl) setFl(0); else setYr(null) })
+  useCrumb(yr ? `${yr} 年` : '', 1)
+  useCrumb(yr && !master && fl ? `${fl} 樓` : '', 2)
+  useCrumb(yr ? (master ? `${master.label}總表` : item ? item.label : '') : '', 3)
   const load = () => api.dbSelectAll(T, 'id,item,room,floor,done_on,note,by_name,source,created_at').then(r => { cache = r; try { localStorage.setItem(LS, JSON.stringify(r)) } catch { /* 容量唔夠就唔存 */ } setRows(r); setErr('') }).catch(ex => { setErr(ex.message); setRows(prev => prev || []) })
   useEffect(() => { load() }, [])
   useEffect(() => { api.dbSelect('deep_clean_prefs', { order: 'id' }).then(r => { const o = r.find(x => x.id === 'order'); if (o && Array.isArray(o.value)) setOrd(o.value) }).catch(() => {}) }, [])

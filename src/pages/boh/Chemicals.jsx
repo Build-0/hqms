@@ -1,4 +1,4 @@
-import { useBack } from '../../lib/nav'
+import { useBack, useCrumb } from '../../lib/nav'
 import { SqChip } from '../../components/ui'
 import { useEffect, useMemo, useState } from 'react'
 import * as api from '../../lib/api'
@@ -100,6 +100,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
     })),
   })
   useBack(sub === 'report', () => setSub('list'), 2)
+  useCrumb(sub === 'report' ? '用量報表' : '', 2)
   const pvP = pv ? d.products.find(x => x.id === pv) : null
   const chip = (k, t) => <SqChip key={k} on={fk === k} onClick={() => setFk(k)} label={t} />
   return (

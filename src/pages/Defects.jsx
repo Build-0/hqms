@@ -9,7 +9,7 @@ import Confirm from '../components/Confirm'
 import { ReportModal, DefectReport } from '../components/Reports'
 import { permsOf, canExport, EXPORT_MSG } from '../lib/accounts'
 import Icon from '../components/Icon'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 
 // 房間缺陷登記（原「房間缺陷登記系統」改寫為原生模組）
 const SEVERITY = [
@@ -68,6 +68,7 @@ export default function Defects({ session, init }) {
   }), [list, f, sortBy])
 
   useBack(full && !!tab, () => setTab(null))
+  useCrumb(full && tab ? ({ list: '缺陷列表', stats: '統計', types: '類型設定' })[tab] || '' : '', 1)
   if (!list) return <div className="note">載入中…</div>
 
   function openNew() { setForm({ ...EMPTY(), id: null }) }

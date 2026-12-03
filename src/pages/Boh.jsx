@@ -1,5 +1,5 @@
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 import { useEffect, useRef, useState } from 'react'
 import * as api from '../lib/api'
 import { todayStr } from '../lib/dates'
@@ -62,6 +62,8 @@ export default function Boh({ session, init }) {
       setD({ supplies, supplyCats, binAreas, binCounts, products, batches, cats, vacuums, vacMaint, floors, tools, toolCats, equipment, equipMaint, types }); setErr('')
     } catch (ex) { setErr(ex.message); setD(prev => prev || EMPTY) }
   }
+  useCrumb(reqOnly ? '客房物資消耗品' : tab ? TABS.find(x => x[0] === tab)[1] : '', 1)
+  useCrumb(!reqOnly && tab === 'fa' && dqLevel !== 'none' ? (faSub === 'dq' ? '破損報價' : '資產清單') : '', 2)
   if (reqOnly) return <div className="df-wrap"><SupplyReq who={session ? session.name : ''} defFloor={floorOf(session)} canEdit={reqLevel === 'edit'} canSubmit={reqLevel === 'add' || reqLevel === 'edit'} /></div>
   if (!d) return <div className="note">載入中…</div>
   const lowTool = d.tools.some(t => t.status !== '停用' && num(t.min_stock) > 0 && num(t.stock) < num(t.min_stock))

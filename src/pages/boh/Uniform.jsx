@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { todayStr } from '../../lib/dates'
-import { useBack } from '../../lib/nav'
+import { useBack, useCrumb } from '../../lib/nav'
 import Icon from '../../components/Icon'
 import { ToolBar, ExportBtn } from '../../components/ui'
 import { ReportModal, ListReport } from '../../components/Reports'
@@ -51,6 +51,8 @@ export default function Uniform({ edit, init }) {
   const [ys, setYs] = useState(null)
   useBack(!!cat, () => { setCat(null); setSub(null) })
   useBack(cat === '布草' && sub != null, () => setSub(typeof sub === 'number' ? 'rec' : null))
+  useCrumb(cat || '', 1)
+  useCrumb(cat === '布草' && sub != null ? (sub === 'stock' ? '現有庫存' : sub === 'rec' ? '年度紀錄' : `${sub} 年紀錄`) : '', 2)
   const load = () => api.dbSelect('uni_items', { order: 'sort_order' }).then(r => { setItems(r); setErr('') }).catch(ex => { setErr(ex.message); setItems(prev => prev || []) })
   const loadYrs = () => api.dbSelect('uni_linen_yr', { order: 'year' }).then(setYrs).catch(() => setYrs([]))
   useEffect(() => { load(); loadYrs() }, [])

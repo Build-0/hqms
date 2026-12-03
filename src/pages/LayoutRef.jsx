@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 import Icon from '../components/Icon'
 import * as api from '../lib/api'
 import { itemLevel } from '../lib/accounts'
@@ -23,6 +23,8 @@ export default function LayoutRef({ session }) {
   const [big, setBig] = useState(null)
   const [yr, setYr] = useState(null)       // null = 年份封面頁；入到年份先顯示詳情
   useBack(yr !== null, () => setYr(null), 3)
+  useCrumb(cat || '', 2)
+  useCrumb(yr !== null ? (yr ? `${yr} 年度` : '未分年份') : '', 3)
   const [busy, setBusy] = useState(false)
 
   const load = () => api.dbSelect(TABLE, { order: 'sort_order' }).then(setRows).catch(e => { setRows([]); toast(e.message) })

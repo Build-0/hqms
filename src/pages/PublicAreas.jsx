@@ -6,7 +6,7 @@ import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { ReportModal, ListReport } from '../components/Reports'
 import { PhotoField, PhotoGrid } from '../components/Photos'
 import MachineTraining from './MachineTraining'
-import { useBack } from '../lib/nav'
+import { useBack, useCrumb } from '../lib/nav'
 import { itemLevel } from '../lib/accounts'
 import { toast } from '../lib/toast'
 import { todayStr } from '../lib/dates'
@@ -75,6 +75,7 @@ export default function PublicAreas({ session }) {
   }
   const who = session ? session.name : ''
   async function log(what, detail) { try { await api.dbInsert('pa_log', { by_name: who, what, detail: detail || null }) } catch { /* 紀錄失敗不影響主要操作 */ } }
+  useCrumb(view ? ({ roster: tr('人員崗位', 'Staff & posts'), tasks: tr('任務代碼', 'Task codes'), board: tr('24 小時工作內容看板', '24-hour work board'), annual: tr('年度清潔', 'Annual cleaning'), training: tr('機器培訓', 'Machine training') })[view] : '', 1)
   if (!d) return <div className="note">{tr('載入中…', 'Loading…')}</div>
   const staffOf = id => d.staff.find(s => s.id === id)
   const ctx = { d, load, log, staffOf, canEdit, who }
@@ -101,7 +102,6 @@ export default function PublicAreas({ session }) {
             </div>
           )}</Ordered>
         )}
-        {view && <div className="pa-crumb"><button onClick={() => setView(null)}>{tr('公共地區', 'Public areas')}</button><i>›</i><b>{({ roster: tr('人員崗位', 'Staff & posts'), tasks: tr('任務代碼', 'Task codes'), board: tr('24 小時工作內容看板', '24-hour work board'), annual: tr('年度清潔', 'Annual cleaning'), training: tr('機器培訓', 'Machine training') })[view]}</b></div>}
         {view && !ce('pa_' + view) && <p className="note" style={{ textAlign: 'left', margin: '0 4px 8px' }}>{tr('目前帳號只可查看', 'View only')}（{session ? session.name : ''}）</p>}
         {view === 'roster' && <Roster {...ctx} canEdit={ce('pa_roster')} />}
         {view === 'board' && <Board {...ctx} canEdit={ce('pa_board')} />}
@@ -311,6 +311,7 @@ function Annual({ log, canEdit, who }) {
   const [rows, setRows] = useState(null)
   const [cat, setCat] = useState(null)       // null：三張分類卡；否則顯示該分類項目
   useBack(!!cat, () => setCat(null), 2)
+  useCrumb(cat ? ANNUAL_CATS.find(a => a[0] === cat)?.[en ? 2 : 1] || '' : '', 2)
   const [edit, setEdit] = useState(null)
   const [report, setReport] = useState(false)
   const [err, setErr] = useState('')
