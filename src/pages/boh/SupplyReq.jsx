@@ -4,7 +4,7 @@ import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import { num, today } from './shared'
 import { SUP_FLOORS } from '../../lib/accounts'
-import { useCrumb } from '../../lib/nav'
+import { useCrumb, useBack } from '../../lib/nav'
 
 // 客房物資領用單：跟紙單一樣——每個品牌一張清單（歐舒丹／LINE FRIENDS／葡京人／通用物資），再揀樓層。
 // 可一次填多個樓層：每層（及清單）的數量分開保留，最後一次提交，每層各成一張單。
@@ -23,6 +23,7 @@ export const floorOf = s => { const f = s && SUP_FLOORS[s.id || s.key]; return f
 export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const [view, setView] = useState('form')            // form／hist
   useCrumb(view === 'hist' ? '領用記錄' : '填領用單', 3)
+  useBack(view === 'hist', () => setView('form'), 3)
   const [sup, setSup] = useState(null)
   const [tpl, setTpl] = useState([])
   const [hist, setHist] = useState(null)
@@ -154,9 +155,9 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
 
   return (
     <>
+      {canEdit && (
       <div className="chips" style={{ margin: '4px 0 8px', alignItems: 'center' }}>
-        <button className={`chip ${view === 'form' ? 'on' : ''}`} onClick={() => setView('form')}>填領用單</button>
-        {canEdit && <button className={`chip ${view === 'hist' ? 'on' : ''}`} onClick={() => setView('hist')}>領用記錄</button>}
+        <button className="chip" onClick={() => setView(view === 'form' ? 'hist' : 'form')}>{view === 'form' ? '領用記錄 ›' : '‹ 返回填單'}</button>
         {view === 'form' && sel.length > 0 && canEdit && (
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
             {tplEdit && (
@@ -169,6 +170,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           </span>
         )}
       </div>
+      )}
 
       {view === 'form' && (
         <>
