@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
+import Icon from '../../components/Icon'
 import { ReportModal, ListReport } from '../../components/Reports'
 import SupplyReq, { floorOf } from './SupplyReq'
 import SupplySort from './SupplySort'
@@ -15,7 +16,7 @@ const money = v => (v === '' || v == null ? null : parseFloat(v) || 0)
 const fmtMoney = v => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }))
 
 // 客房物資消耗品：進貨（日期、數量、供應商、單價、單號）、領用、盤點；庫存由異動記錄自動計算
-export default function Supplies({ d, edit, reload, reg, who, req, scope }) {
+export default function Supplies({ d, edit, reload, reg, who, req, scope, onExport }) {
   const asset = scope === 'asset'
   const title = asset ? ASSET : '客房物資消耗品'
   const [sub, setSub] = useState('list')            // list／log（全部異動記錄）／req（領用單）
@@ -130,7 +131,10 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope }) {
   if (sub === 'log') {
     return (
       <>
-        <div className="fstk">
+        <div className="sup-acts">
+          <button type="button" onClick={onExport}><Icon name="export" size={22} width={2} /><span>匯出記錄</span></button>
+        </div>
+        <div className="fstk nt">
           <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物資、供應商、單號" value={lq} onChange={e => setLq(e.target.value)} /></div>
           <div className="chips" style={{ marginBottom: 6 }}>{[['in', '進貨'], ['out', '領用'], ['all', '全部']].map(([k, t]) => <button key={k} className={`chip ${lk === k ? 'on' : ''}`} onClick={() => setLk(k)}>{t}</button>)}</div>
         </div>
@@ -156,13 +160,14 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope }) {
 
   return (
     <>
-      <div className="fstk">
+      <div className="sup-acts">
+        {[req && ['clipcheck', '領用單', () => setSub('req')], ['history', '異動記錄', () => setSub('log')], edit && ['sort', '調整排序', () => setSorting(true)], edit && !asset && ['gear', '分類設定', () => setMgr(true)], ['export', '匯出', onExport]].filter(Boolean).map(([ic, t, fn]) => (
+          <button type="button" key={t} onClick={fn}><Icon name={ic} size={22} width={2} /><span>{t}</span></button>
+        ))}
+      </div>
+      <div className="fstk nt">
         <div className="srch-row">
           <input className="search-inp" placeholder="🔍 搜尋名稱、編碼、供應商" value={q} onChange={e => setQ(e.target.value)} />
-          <button className="tb-btn sq" title="進貨／領用記錄" onClick={() => setSub('log')}>📋</button>
-          {req && <button className="tb-btn sq" title="領用單" onClick={() => setSub('req')}>📝</button>}
-          {edit && <button className="tb-btn sq" title="排序" aria-label="排序" onClick={() => setSorting(true)}>⇅</button>}
-          {edit && !asset && <button className="tb-btn sq" title="管理分類" onClick={() => setMgr(true)}>⚙</button>}
         </div>
         <div className="df-grid" style={{ marginBottom: 6 }}>
           <select className="df-sel" value={fk} onChange={e => setFk(e.target.value)}>

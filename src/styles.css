@@ -1842,3 +1842,9 @@ html.big .sheet.sheet-tabs{height:calc(88vh / var(--zf))}
 header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .req-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
 .req-pick .df-sel{width:100%;min-width:0;max-width:none;margin:0;font-size:16px;min-height:46px}
+/* 物資頁：功能掣（圖示＋文字）一行平均排列，其下為搜尋與篩選 */
+.sup-acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:0 0 8px}
+.sup-acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:62px;padding:8px 2px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--accent);font-family:inherit;cursor:pointer;min-width:0}
+.sup-acts button span{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+.sup-acts button:active{opacity:.7}
+.df-wrap .fstk.nt{top:calc(72px + env(safe-area-inset-top,0px))}

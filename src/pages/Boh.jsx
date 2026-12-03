@@ -105,7 +105,7 @@ export default function Boh({ session, init }) {
           </>
         )}</Ordered>
       )}
-      {tab && tab !== 'wo' && tab !== 'rs' && !(tab === 'fa' && faSub === 'dq') && <ToolBar sticky label={TABS.find(x => x[0] === tab)[1]}><ExportBtn onClick={() => setReport(makeReport())} /></ToolBar>}
+      {tab && tab !== 'wo' && tab !== 'rs' && tab !== 'sup' && tab !== 'fa' && <ToolBar sticky label={TABS.find(x => x[0] === tab)[1]}><ExportBtn onClick={() => setReport(makeReport())} /></ToolBar>}
       {!edit && <p className="note" style={{ textAlign: 'left', margin: '0 4px 6px' }}>目前帳號只可查看</p>}
       {tab === 'chem' && init?.fk === 'low' && (() => {
         const lw = x => x.status !== '停用' && num(x.min_stock) > 0 && num(x.stock) < num(x.min_stock)
@@ -125,10 +125,10 @@ export default function Boh({ session, init }) {
       {tab === 'fa' && (
         <>
           {dqLevel !== 'none' && <div className="chips" style={{ margin: '4px 0 8px' }}>{[['list', '資產清單'], ['dq', '破損報價']].map(([k, t]) => <button key={k} className={`chip ${faSub === k ? 'on' : ''}`} onClick={() => setFaSub(k)}>{t}</button>)}</div>}
-          {faSub === 'dq' && dqLevel !== 'none' ? <DamageQuotes edit={dqLevel === 'edit'} who={session ? session.name : ''} /> : <Supplies key="fa" scope="asset" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} />}
+          {faSub === 'dq' && dqLevel !== 'none' ? <DamageQuotes edit={dqLevel === 'edit'} who={session ? session.name : ''} /> : <Supplies key="fa" scope="asset" onExport={() => setReport(makeReport())} d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} />}
         </>
       )}
-      {tab === 'sup' && <Supplies key="sup" d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} req={reqLevel !== 'none' ? { canEdit: reqLevel === 'edit', canSubmit: reqLevel === 'add' || reqLevel === 'edit', session } : null} />}
+      {tab === 'sup' && <Supplies key="sup" onExport={() => setReport(makeReport())} d={d} edit={edit} reload={load} reg={reg} who={session ? session.name : ''} req={reqLevel !== 'none' ? { canEdit: reqLevel === 'edit', canSubmit: reqLevel === 'add' || reqLevel === 'edit', session } : null} />}
       {tab === 'wo' && woLevel !== 'none' && <WriteOff edit={woLevel === 'edit'} who={session ? session.name : ''} />}
       {tab === 'rs' && rsLevel !== 'none' && <RoomSale edit={rsLevel === 'edit'} />}
       {report && (
