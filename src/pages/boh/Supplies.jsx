@@ -7,7 +7,7 @@ import Icon from '../../components/Icon'
 import { ReportModal, ListReport } from '../../components/Reports'
 import SupplyReq, { floorOf } from './SupplyReq'
 import SupplySort from './SupplySort'
-import { Thumb, ImageField, useImages, setCachedImage, ListManager, num, today } from './shared'
+import { Thumb, ImageField, useImages, setCachedImage, num, today } from './shared'
 
 const EMPTY = { name: '', name_en: '', code: '', unit_price: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', image: '' }
 export const ASSET = '固定資產'   // 此分類獨立成「固定資產」頁，不在消耗品頁顯示
@@ -30,7 +30,6 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   const [mv, setMv] = useState(null)                // 全部異動記錄
   const [delMv, setDelMv] = useState(null)
   const [delS, setDelS] = useState(null)
-  const [mgr, setMgr] = useState(false)
   const [sorting, setSorting] = useState(false)
   const [lq, setLq] = useState('')
   const [lk, setLk] = useState('in')                // 記錄頁篩選：in／out／all
@@ -161,7 +160,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   return (
     <>
       <div className="sup-acts">
-        {[req && ['clipcheck', '領用單', () => setSub('req')], ['history', '異動記錄', () => setSub('log')], edit && ['sort', '調整排序', () => setSorting(true)], edit && !asset && ['gear', '分類設定', () => setMgr(true)], ['export', '匯出', onExport]].filter(Boolean).map(([ic, t, fn]) => (
+        {[req && ['clipcheck', '領用單', () => setSub('req')], ['history', '異動記錄', () => setSub('log')], edit && ['sort', '調整排序', () => setSorting(true)], ['export', '匯出', onExport]].filter(Boolean).map(([ic, t, fn]) => (
           <button type="button" key={t} onClick={fn}><Icon name={ic} size={22} width={2} /><span>{t}</span></button>
         ))}
       </div>
@@ -319,8 +318,6 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
       {delS && <Confirm text={`會刪除物資「${delS.name}」及其全部進貨、領用記錄。`} onConfirm={() => removeSupply(delS)} onCancel={() => setDelS(null)} />}
       {delMv && <Confirm text={`將刪除這筆${KIND[delMv.kind][0]}記錄（${nameOf(delMv.supply_id)}，${delMv.qty}），庫存會自動重算。`} onConfirm={() => removeMove(delMv)} onCancel={() => setDelMv(null)} />}
       {sorting && <SupplySort items={list} cats={catNames} defCat={ck} onClose={() => setSorting(false)} onSaved={() => { setSorting(false); reload() }} />}
-      {mgr && <ListManager title="物資分類" table="supply_categories" rows={d.supplyCats.filter(c => c.name !== ASSET)} onClose={() => setMgr(false)} onChanged={reload}
-        usedBy={async (a, b) => { for (const s of list.filter(x => x.category === a)) await api.dbUpdate('supplies', s.id, { category: b }) }} />}
     </>
   )
 }
