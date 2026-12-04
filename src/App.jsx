@@ -38,7 +38,7 @@ const MODULES = [
   { id: 'defect', icon: 'wrench', label: '缺陷管理', color: '#b5603a', top: true, Page: Defects },
   { id: 'uniform', sub: '制服庫存', icon: 'shirt', label: '制服與布草管理', color: '#8f7ac9', top: true, dev: true, Page: UniformPage },
   { id: 'complaint', sub: '記錄、統計與月報', icon: 'chat', label: '客訴管理', color: '#c0564f', Page: Complaints },
-  { id: 'other', sub: '擺放參考圖、房務資訊', icon: 'hotel', label: '其他', color: '#7ba05b', top: true, Page: Other },
+  { id: 'other', sub: '消防檢查、房務資訊', icon: 'hotel', label: '其他', color: '#7ba05b', top: true, Page: Other },
 ]
 // 首頁系統卡（次序：房間管理、缺陷管理、公共地區、後勤管理、制服與布草管理）
 const SYSTEMS = [
@@ -47,7 +47,7 @@ const SYSTEMS = [
   { id: 'public', icon: 'people', label: '公共地區', sub: '崗位、看板、員工', color: '#8a6d3b' },
   { id: 'boh', icon: 'box', label: '後勤管理', sub: '物資、庫存、設備', color: '#4a6fa5' },
   { id: 'uniform', icon: 'shirt', label: '制服與布草管理', sub: '制服庫存', color: '#8f7ac9', dev: true },
-  { id: 'other', icon: 'hotel', label: '其他', sub: '擺放參考圖、房務資訊', color: '#7ba05b' },
+  { id: 'other', icon: 'hotel', label: '其他', sub: '消防檢查、房務資訊', color: '#7ba05b' },
 ]
 const WD = ['日', '一', '二', '三', '四', '五', '六']
 
