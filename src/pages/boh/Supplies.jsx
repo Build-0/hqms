@@ -11,8 +11,10 @@ import { Thumb, ImageField, useImages, setCachedImage, num, today } from './shar
 
 const EMPTY = { name: '', name_en: '', code: '', unit_price: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', image: '' }
 export const ASSET = '固定資產'   // 此分類獨立成「固定資產」頁，不在消耗品頁顯示
-const KIND = { in: ['進貨', '#2e7d32'], out: ['領用', '#c62828'], adj: ['盤點／調整', '#7a6a4f'] }
+const KIND = { in: ['進貨', '#2e7d32'], out: ['出貨', '#c62828'], adj: ['盤點／調整', '#7a6a4f'] }
 const money = v => (v === '' || v == null ? null : parseFloat(v) || 0)
+// 登記時間（裝置本地時間）
+const when = v => { if (!v) return ''; const d = new Date(v); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 const fmtMoney = v => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }))
 
 // 客房物資消耗品：進貨（日期、數量、供應商、單價、單號）、領用、盤點；庫存由異動記錄自動計算
@@ -32,13 +34,13 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   const [delS, setDelS] = useState(null)
   const [sorting, setSorting] = useState(false)
   const [lq, setLq] = useState('')
-  const [lk, setLk] = useState('in')                // 記錄頁篩選：in／out／all
+  const [lk, setLk] = useState('all')               // 記錄頁篩選：in／out／all
   const list = d.supplies.filter(s => (s.category === ASSET) === asset)
   const img = useImages('supplies', list.map(s => s.id))
   const loadMv = () => api.dbSelect('supply_moves', { order: 'happened_on', asc: false }).then(setMv).catch(ex => { toast('讀取記錄失敗：' + ex.message); setMv(prev => prev || []) })
   useEffect(() => { loadMv() }, [])
   useBack(sub === 'log' || sub === 'req', () => setSub('list'), 2)
-  useCrumb(sub === 'log' ? '異動記錄' : '', 2)
+  useCrumb(sub === 'log' ? '進出貨記錄' : '', 2)
 
   const active = s => s.status !== '停用'
   const low = s => active(s) && num(s.min_stock) > 0 && num(s.stock) < num(s.min_stock)
@@ -112,10 +114,10 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
     return !t || [nameOf(m.supply_id), m.supplier, m.invoice_no, m.note].join(' ').toLowerCase().includes(t)
   })
   const logReport = () => ({
-    title: lk === 'in' ? '進貨記錄' : lk === 'out' ? '領用記錄' : '全部異動記錄',
+    title: lk === 'in' ? '進貨記錄' : lk === 'out' ? '出貨記錄' : '進出貨記錄',
     filterText: lq.trim() ? `搜尋「${lq.trim()}」` : '全部',
-    cols: ['日期', '物資', '類別', '數量', '供應商', '單價', '單號／備註'],
-    groups: [{ name: lk === 'in' ? '進貨' : lk === 'out' ? '領用' : '異動', rows: logRows.map(m => ({ cells: [m.happened_on, nameOf(m.supply_id), (list.find(s => s.id === m.supply_id) || {}).category || '—', (m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : '') + m.qty, m.supplier || '—', fmtMoney(m.unit_price), [m.invoice_no, m.note].filter(Boolean).join('　') || '—'], cls: ['', '', '', '', '', '', ''] })) }],
+    cols: ['日期', '物資', '類別', '數量', '供應商', '單價', '單號／備註', '登記人', '登記時間'],
+    groups: [{ name: lk === 'in' ? '進貨' : lk === 'out' ? '出貨' : '進出貨', rows: logRows.map(m => ({ cells: [m.happened_on, nameOf(m.supply_id), (list.find(s => s.id === m.supply_id) || {}).category || '—', (m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : '') + m.qty, m.supplier || '—', fmtMoney(m.unit_price), [m.invoice_no, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　') || '—', m.by_name || '—', when(m.created_at) || '—'], cls: ['', '', '', '', '', '', '', '', ''] })) }],
   })
   if (reg) reg.current = () => sub === 'log' ? logReport() : ({
     title,
@@ -135,7 +137,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
         </div>
         <div className="fstk nt">
           <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物資、供應商、單號" value={lq} onChange={e => setLq(e.target.value)} /></div>
-          <div className="chips" style={{ marginBottom: 6 }}>{[['in', '進貨'], ['out', '領用'], ['all', '全部']].map(([k, t]) => <button key={k} className={`chip ${lk === k ? 'on' : ''}`} onClick={() => setLk(k)}>{t}</button>)}</div>
+          <div className="chips" style={{ marginBottom: 6 }}>{[['all', '全部'], ['in', '進貨'], ['out', '出貨']].map(([k, t]) => <button key={k} className={`chip ${lk === k ? 'on' : ''}`} onClick={() => setLk(k)}>{t}</button>)}</div>
         </div>
         {!mv && <div className="note">載入中…</div>}
         {mv && logRows.length === 0 && <div className="note">沒有符合的記錄</div>}
@@ -145,7 +147,8 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
               <i className="bh-dot" style={{ background: KIND[m.kind][1], marginTop: 6 }} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b>{nameOf(m.supply_id)}</b>　<small style={{ color: 'var(--sub)' }}>{m.happened_on}</small>
-                <small style={{ display: 'block', color: 'var(--sub)' }}>{[KIND[m.kind][0], m.supplier, m.unit_price != null && `單價 ${fmtMoney(m.unit_price)}`, m.invoice_no && `單號 ${m.invoice_no}`, m.note, m.by_name].filter(Boolean).join('　·　')}</small>
+                <small style={{ display: 'block', color: 'var(--sub)' }}>{[KIND[m.kind][0], m.supplier, m.unit_price != null && `單價 ${fmtMoney(m.unit_price)}`, m.invoice_no && `單號 ${m.invoice_no}`, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　·　')}</small>
+                <small style={{ display: 'block', color: 'var(--ink)' }}>登記：{m.by_name || '—'}　{when(m.created_at)}</small>
               </span>
               <b style={{ color: KIND[m.kind][1] }}>{m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : ''}{m.qty}</b>
               {edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => setDelMv(m)}>✕</button>}
@@ -160,7 +163,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   return (
     <>
       <div className="sup-acts">
-        {[req && ['clipcheck', '領用單', () => setSub('req')], ['history', '異動記錄', () => setSub('log')], edit && ['sort', '調整排序', () => setSorting(true)], ['export', '匯出', onExport]].filter(Boolean).map(([ic, t, fn]) => (
+        {[req && ['clipcheck', '領用單', () => setSub('req')], ['history', '進出貨記錄', () => setSub('log')], edit && ['sort', '調整排序', () => setSorting(true)], ['export', '匯出', onExport]].filter(Boolean).map(([ic, t, fn]) => (
           <button type="button" key={t} onClick={fn}><Icon name={ic} size={22} width={2} /><span>{t}</span></button>
         ))}
       </div>
