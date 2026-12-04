@@ -10,7 +10,7 @@ import { Lightbox, PhotoField } from '../components/Photos'
 export const LAYOUT_CATS = ['消防檢查']
 const TABLE = 'layout_refs'
 // 年份之內再按區域分頁：[名稱, 圖示, 顏色]
-const AREAS = [['樓層客房', 'hotel', '#4a6fa5'], ['公共地區', 'people', '#7ba05b'], ['制服服務', 'shirt', '#9a6fb0'], ['共通事項', 'book', '#c08a3e'], ['流程及路線', 'clipcheck', '#c0605a']]
+const AREAS = [['樓層客房', 'hotel', '#4a6fa5'], ['公共地區', 'people', '#7ba05b'], ['制服房', 'shirt', '#9a6fb0'], ['共通事項', 'book', '#c08a3e'], ['流程及路線', 'clipcheck', '#c0605a']]
 const CAT_ICON = { 消防檢查: 'search', 制服房: 'shirt', 公共地區: 'people' }
 
 // 擺放參考圖：按類別（消防檢查／制服房／公共地區）同年份列出參考相片，供現場對照擺放
