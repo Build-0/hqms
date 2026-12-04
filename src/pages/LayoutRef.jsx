@@ -17,8 +17,9 @@ const CAT_ICON = { 消防檢查: 'search', 制服房: 'shirt', 公共地區: 'pe
 // 有編輯權限（權限管理 → 擺放參考圖 = 編輯）嘅人可以新增、修改、刪除
 export default function LayoutRef({ session }) {
   const canEdit = itemLevel(session, 'layoutref') === 'edit'
-  const [cat, setCat] = useState(null)   // null = 類別卡片頁
-  useBack(!!cat, () => setCat(null), 2)
+  const single = LAYOUT_CATS.length === 1
+  const [cat, setCat] = useState(single ? LAYOUT_CATS[0] : null)   // 只有一個類別時直接進入
+  useBack(!!cat && !single, () => setCat(null), 2)
   const [rows, setRows] = useState(null)
   const [form, setForm] = useState(null)
   const [del, setDel] = useState(null)
@@ -29,7 +30,7 @@ export default function LayoutRef({ session }) {
   const [area, setArea] = useState(null)   // null = 區域入口頁
   useBack(area !== null, () => setArea(null), 4)
   useCrumb(area || '', 4)
-  useCrumb(cat || '', 2)
+  useCrumb(single ? '' : cat || '', 2)
   useCrumb(yr !== null ? (yr ? `${yr} 年度` : '未分年份') : '', 3)
   const [busy, setBusy] = useState(false)
 
@@ -96,7 +97,7 @@ export default function LayoutRef({ session }) {
   }
   return (
     <div>
-      {yr === null && <div className="bh-grp" style={{ marginTop: 4 }}>{cat}</div>}
+      {yr === null && !single && <div className="bh-grp" style={{ marginTop: 4 }}>{cat}</div>}
       {canEdit && <button className="btn" style={{ marginBottom: 10 }} onClick={() => open(null)}>＋ 新增參考圖</button>}
       {rows === null && <p className="note">載入中…</p>}
       {rows && !list.length && <p className="note">「{cat}」暫時未有參考圖{canEdit ? '，按上面「新增參考圖」加入' : ''}。</p>}
