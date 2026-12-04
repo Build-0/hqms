@@ -6,7 +6,7 @@ import HskpInfo from './HskpInfo'
 import LayoutRef from './LayoutRef'
 
 // 其他：擺放參考圖、房務資訊（入口樣式與「房間管理」一致）
-const SUBS = [['layout', '擺放參考圖', 'layoutref', 'camera', '消防檢查、制服房、公共地區', '#4a6fa5'], ['hskp', '房務資訊', 'hskp', 'hotel', '餐廳、巴士、設施、價目', '#7ba05b']]
+const SUBS = [['layout', '擺放參考圖', 'layoutref', 'camera', '消防檢查', '#4a6fa5'], ['hskp', '房務資訊', 'hskp', 'hotel', '餐廳、巴士、設施、價目', '#7ba05b']]
 
 export default function Other({ session }) {
   const subs = SUBS.filter(([, , id]) => itemLevel(session, id) !== 'none')

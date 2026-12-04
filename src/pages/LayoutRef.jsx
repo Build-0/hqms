@@ -7,7 +7,7 @@ import { toast } from '../lib/toast'
 import Confirm from '../components/Confirm'
 import { Lightbox, PhotoField } from '../components/Photos'
 
-export const LAYOUT_CATS = ['消防檢查', '制服房', '公共地區']
+export const LAYOUT_CATS = ['消防檢查']
 const TABLE = 'layout_refs'
 // 年份之內再按區域分頁：[名稱, 圖示, 顏色]
 const AREAS = [['房間', 'hotel', '#4a6fa5'], ['公共地區', 'people', '#7ba05b'], ['制服服務', 'shirt', '#9a6fb0'], ['共通事項', 'book', '#c08a3e'], ['流程及路線', 'clipcheck', '#c0605a']]
