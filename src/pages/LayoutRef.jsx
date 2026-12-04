@@ -171,9 +171,9 @@ export default function LayoutRef({ session }) {
       )}
       {read && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setRead(null) }}>
-          <div className="sheet">
+          <div className="sheet lr-read">
             <div className="sheet-hd"><h2>文字說明</h2><span className="sheet-hd-acts"><button className="mini" onClick={() => setRead(null)}>關閉</button></span></div>
-            <div className="lr-note"><strong>{read.title}</strong><p>{read.note}</p></div>
+            <div className="lr-read-body"><div className="lr-note"><strong>{read.title}</strong><p>{read.note}</p></div></div>
           </div>
         </div>
       )}

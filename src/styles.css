@@ -1865,3 +1865,7 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .lr-text strong{font-size:13px;line-height:1.45}
 .lr-text span{flex:1;min-height:0;overflow:hidden;font-size:10px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .lr-text em{font-style:normal;font-size:11px;font-weight:800;color:var(--accent);align-self:center}
+/* 全文視窗：標題固定，只有內文捲動，避免文字疊在標題下 */
+.sheet.lr-read{display:flex;flex-direction:column;overflow:hidden}
+.sheet.lr-read .sheet-hd{position:static;flex-shrink:0}
+.lr-read-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
