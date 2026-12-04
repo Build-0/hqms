@@ -21,6 +21,7 @@ export default function LayoutRef({ session }) {
   const [form, setForm] = useState(null)
   const [del, setDel] = useState(null)
   const [big, setBig] = useState(null)
+  const [read, setRead] = useState(null)   // 正在閱讀全文的通告
   const [yr, setYr] = useState(null)       // null = 年份封面頁；入到年份先顯示詳情
   useBack(yr !== null, () => setYr(null), 3)
   useCrumb(cat || '', 2)
@@ -99,14 +100,18 @@ export default function LayoutRef({ session }) {
       {yr !== null && (
         <div>
           <div className="bh-grp">{yr ? `${yr} 年度` : '未分年份'}{cat === '消防檢查' ? ' 消防檢查' : ''}</div>
-          {list.filter(r => (r.year || '') === yr && !r.photos?.length).map(r => (
-            <div className="lr-note" key={r.id}>
-              <strong>{r.title}</strong>
-              <p>{r.note}</p>
-              {canEdit && <button className="mini" onClick={() => open(r)}>編輯</button>}
-            </div>
-          ))}
           <div className="lr-grid">
+            {list.filter(r => (r.year || '') === yr && !r.photos?.length).map(r => (
+              <div className="lr-card" key={r.id}>
+                <button type="button" className="lr-text" onClick={() => setRead(r)}>
+                  <strong>{r.title}</strong>
+                  <span>{r.note}</span>
+                  <em>點按閱讀全文</em>
+                </button>
+                <b>注意事項</b>
+                {canEdit && <button className="mini" onClick={() => open(r)}>編輯</button>}
+              </div>
+            ))}
             {list.filter(r => (r.year || '') === yr).flatMap(r => (r.photos || []).map((p, i) => (
               <div className="lr-card" key={r.id + '-' + i}>
                 <img src={p} alt={r.title} loading="lazy" onClick={() => setBig(p)} />
@@ -115,6 +120,14 @@ export default function LayoutRef({ session }) {
                 {canEdit && i === 0 && <button className="mini" onClick={() => open(r)}>編輯</button>}
               </div>
             )))}
+          </div>
+        </div>
+      )}
+      {read && (
+        <div className="modal" onClick={e => { if (e.target === e.currentTarget) setRead(null) }}>
+          <div className="sheet">
+            <div className="sheet-hd"><h2>注意事項</h2><span className="sheet-hd-acts"><button className="mini" onClick={() => setRead(null)}>關閉</button></span></div>
+            <div className="lr-note"><strong>{read.title}</strong><p>{read.note}</p></div>
           </div>
         </div>
       )}
