@@ -29,14 +29,14 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
   const [sup, setSup] = useState(null)
   const [tpl, setTpl] = useState([])
   const [hist, setHist] = useState(null)
-  const [sheet, setSheet] = useState('')            // 酒店清單（單選，可取消）
-  const [gen, setGen] = useState(false)               // 通用物資：三間酒店共用嘅清單，揀咗之後仍可揀返酒店（記錄屬邊間）
+  const [picks, setPicks] = useState([])              // 已剔選的配貨清單（可多選）
+  const [openPick, setOpenPick] = useState(false)     // 清單下拉面板
   const [floor, setFloor] = useState(defFloor)
   // 未提交的內容（存在本機，離開畫面亦不會遺失）
   const store = 'supreq_draft_' + (who || '')
   const saved = useMemo(() => { try { return JSON.parse(localStorage.getItem(store)) || {} } catch { return {} } }, [store])
-  const [draft, setDraft] = useState(saved.draft || {})   // [樓層,清單,物品] → { floor,label,sheet,gen,sid,pack,unit,q }
-  const [notes, setNotes] = useState(saved.notes || {})   // [樓層,清單] → 備註（每層領用人可能不同）
+  const [draft, setDraft] = useState(() => Object.fromEntries(Object.values(saved.draft || {}).map(d => [JSON.stringify([d.floor, d.sid]), { floor: d.floor, sid: d.sid, from: d.from ?? (d.gen ? GEN : d.sheet || ''), pack: d.pack, unit: d.unit, q: d.q }])))   // [樓層,物品] → { floor,sid,from,pack,unit,q }
+  const [notes, setNotes] = useState(saved.notes || {})   // 樓層 → 備註（每層領用人可能不同）
   useEffect(() => { try { localStorage.setItem(store, JSON.stringify({ draft, notes })) } catch { /* 無法儲存時照常使用 */ } }, [store, draft, notes])
   const [extra, setExtra] = useState([])              // 今次額外加入（唔入清單）嘅物品 id
   const [tplEdit, setTplEdit] = useState(false)
@@ -60,48 +60,53 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
 
   const byId = useMemo(() => Object.fromEntries((sup || []).map(s => [s.id, s])), [sup])
   const sheets = [...SHEETS, ...new Set(tpl.map(t => t.sheet).filter(f => !SHEETS.includes(f)))]
-  const sel = [sheet, gen ? GEN : ''].filter(Boolean)
-  const hotel = gen ? hotelOf(floor) : sheet
-  const label = gen ? (hotel ? `${hotel}（${GEN}）` : GEN) : sheet
-  const editSheet = gen ? GEN : sheet              // 編輯清單時針對嘅清單
+  const sel = sheets.filter(f => picks.includes(f))          // 已選清單（按固定次序）
+  const label = sel.join('＋')
+  const editSheet = sel.length === 1 ? sel[0] : ''           // 編輯清單時只可選一個
   const rowsOf = f => tpl.filter(t => t.sheet === f && byId[t.supply_id]).sort((a, b) => a.sort_order - b.sort_order)
-    .map(t => ({ key: 't' + t.id, tplId: t.id, sid: t.supply_id, pack: t.pack || 1, unit: t.unit_label || byId[t.supply_id].unit, spec: t.spec }))
-  // 通用物資清單：三間酒店用同一份物品；酒店本身清單有同一物品嘅話，規格（每箱件數）跟返該酒店
-  const hotelRows = hotel ? rowsOf(hotel) : []
-  const tplRows = tplEdit ? rowsOf(editSheet) : gen ? rowsOf(GEN).map(r => { const h = hotelRows.find(x => x.sid === r.sid); return h ? { ...r, pack: h.pack, unit: h.unit, spec: h.spec } : r }) : rowsOf(sheet)
+    .map(t => ({ key: 't' + t.id, tplId: t.id, sid: t.supply_id, pack: t.pack || 1, unit: t.unit_label || byId[t.supply_id].unit, spec: t.spec, from: f }))
+  // 合併已選清單：同一物品只列一次，酒店清單的規格優先；只選通用物資時，規格仍跟返該樓層所屬酒店
+  const floorHotelRows = hotelOf(floor) ? rowsOf(hotelOf(floor)) : []
+  const merged = new Map()
+  for (const f of [...sel.filter(x => x !== GEN), ...sel.filter(x => x === GEN)]) {
+    for (const r of rowsOf(f)) {
+      if (merged.has(r.sid)) continue
+      const h = f === GEN && floorHotelRows.find(x => x.sid === r.sid)
+      merged.set(r.sid, h ? { ...r, pack: h.pack, unit: h.unit, spec: h.spec } : r)
+    }
+  }
+  const tplRows = tplEdit ? rowsOf(editSheet) : [...merged.values()]
   const lines = Object.entries(draft).filter(([, d]) => num(d.q) > 0 && byId[d.sid]).map(([k, d]) => ({ ...d, k }))
-  const here = lines.filter(d => d.floor === floor && d.label === label)
-  const extraRows = [...new Set([...extra, ...here.map(d => d.sid)])].filter(id => !tplRows.some(r => r.sid === id) && byId[id]).map(id => { const d = here.find(x => x.sid === id); return { key: 'x' + id, sid: id, pack: d ? d.pack : 1, unit: d ? d.unit : byId[id].unit, spec: '' } })
-  const rows = [...tplRows, ...extraRows]
-  const dkey = sid => JSON.stringify([floor, label, sid])
+  const here = lines.filter(d => d.floor === floor)
+  const extraRows = tplEdit ? [] : [...new Set([...extra, ...(sel.length ? here.map(d => d.sid) : [])])].filter(id => !merged.has(id) && byId[id]).map(id => ({ key: 'x' + id, sid: id, pack: 1, unit: byId[id].unit, spec: '', from: '' }))
+  const dkey = sid => JSON.stringify([floor, sid])
+  // 已填的項目以填寫當時的規格為準，避免換清單後箱數對應的件數改變
+  const rows = [...tplRows, ...extraRows].map(r => { const d = !tplEdit && draft[dkey(r.sid)]; return d && d.pack !== r.pack ? { ...r, pack: d.pack, unit: d.unit, spec: `${d.pack}pcs/${d.unit}` } : r })
   const qtyOf = sid => draft[dkey(sid)]?.q ?? ''
   const setQ = (r, q) => setDraft(p => {
     const n = { ...p }
     if (q === '') delete n[dkey(r.sid)]
-    else n[dkey(r.sid)] = { floor, label, sheet, gen, sid: r.sid, pack: r.pack, unit: r.unit, q }
+    else n[dkey(r.sid)] = { floor, sid: r.sid, from: p[dkey(r.sid)]?.from ?? r.from, pack: r.pack, unit: r.unit, q }
     return n
   })
   const pcs = d => num(d.q) * d.pack
   const used = {}                                          // 每件物品在所有樓層合共要扣的件數
   for (const d of lines) used[d.sid] = (used[d.sid] || 0) + pcs(d)
-  // 按樓層、清單分組：每組提交後各成一張領用單
-  const gmap = new Map()
-  for (const d of lines) {
-    const k = JSON.stringify([d.floor, d.label])
-    if (!gmap.has(k)) gmap.set(k, { k, floor: d.floor, label: d.label, sheet: d.sheet, gen: d.gen, items: [] })
-    gmap.get(k).items.push(d)
-  }
-  const groups = [...gmap.values()].sort((a, b) => FLOORS.indexOf(a.floor) - FLOORS.indexOf(b.floor) || a.label.localeCompare(b.label))
-  const gk = JSON.stringify([floor, label])
-  function goGroup(g) { setSheet(g.sheet); setGen(g.gen); setFloor(g.floor); setExtra([]); setRq(''); setTplEdit(false) }
-  const dropGroup = g => setDraft(p => Object.fromEntries(Object.entries(p).filter(([, d]) => !(d.floor === g.floor && d.label === g.label))))
+  // 按樓層分組：每層提交後各成一張領用單
+  const groups = FLOORS.filter(f => lines.some(d => d.floor === f)).map(f => {
+    const items = lines.filter(d => d.floor === f)
+    const froms = sheets.filter(x => items.some(d => d.from === x))
+    const label = froms.length === 1 && froms[0] === GEN && hotelOf(f) ? `${hotelOf(f)}（${GEN}）` : froms.join('＋') || '其他物品'
+    return { k: f, floor: f, label, froms, items }
+  })
+  function goGroup(g) { setPicks(g.froms.length ? g.froms : picks); setFloor(g.floor); setExtra([]); setRq(''); setTplEdit(false) }
+  const dropGroup = g => setDraft(p => Object.fromEntries(Object.entries(p).filter(([, d]) => d.floor !== g.floor)))
   const rqt = rq.trim().toLowerCase()
   const shown = rqt ? rows.filter(r => [byId[r.sid].name, byId[r.sid].category, r.spec].join(' ').toLowerCase().includes(rqt)) : rows
 
-  function selectSheet(f) {
-    setTplEdit(false); setExtra([]); setRq('')   // 已填數量按樓層及清單保留在 draft
-    if (f === GEN) { setGen(true); setSheet('') }
-    else { setGen(false); setSheet(f) }
+  function togglePick(f) {
+    setTplEdit(false); setExtra([]); setRq('')   // 已填數量按樓層保留在 draft
+    setPicks(p => (p.includes(f) ? p.filter(x => x !== f) : [...p, f]))
   }
 
   async function saveCfg() {
@@ -133,7 +138,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
     setBusy(true)
     try {
       const rowsOut = groups.flatMap(g => {
-        const batch = newBatch(), memo = (notes[g.k] || '').trim()
+        const batch = newBatch(), memo = (notes[g.floor] || '').trim()
         return g.items.map(d => ({ supply_id: d.sid, kind: 'out', qty: pcs(d), happened_on: today(), note: ['領用單', g.label, g.floor, d.pack > 1 ? `${num(d.q)}${d.unit}×${d.pack}` : '', memo].join(SEP), by_name: who || '', batch_id: batch }))
       })
       await api.dbInsertMany('supply_moves', rowsOut)   // 一次寫入：全部成功或全部不寫入
@@ -168,7 +173,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
                 {sheets.filter(f => f !== editSheet && tpl.some(t => t.sheet === f)).map(f => <option key={f} value={f}>{f}</option>)}
               </select>
             )}
-            <button className={`chip ${tplEdit ? 'on' : ''}`} onClick={() => setTplEdit(!tplEdit)}>{tplEdit ? '完成編輯' : '⚙ 編輯清單'}</button>
+            <button className={`chip ${tplEdit ? 'on' : ''}`} onClick={() => { if (!tplEdit && !editSheet) return toast('編輯清單時請只選一個清單'); setTplEdit(!tplEdit) }}>{tplEdit ? '完成編輯' : '⚙ 編輯清單'}</button>
           </span>
         )}
       </div>
@@ -179,10 +184,24 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           {!canSubmit && <p className="note" style={{ textAlign: 'left' }}>目前帳號只可查看，不能提交領用單</p>}
           <p className="req-time"><span>填表時間</span><b>{fmtTime(now)}</b></p>
           <div className="req-pick">
-            <select className="df-sel" aria-label="配貨清單" value={gen ? GEN : sheet} onChange={e => selectSheet(e.target.value)}>
-              <option value="">配貨清單</option>
-              {sheets.map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
+            <div className="ms">
+              <button type="button" className="df-sel ms-btn" aria-expanded={openPick} onClick={() => setOpenPick(!openPick)}>
+                <span>{sel.length ? label : '配貨清單'}</span><i>▾</i>
+              </button>
+              {openPick && (
+                <>
+                  <div className="ms-back" onClick={() => setOpenPick(false)} />
+                  <div className="ms-pop">
+                    {sheets.map(f => (
+                      <button type="button" key={f} role="checkbox" aria-checked={picks.includes(f)} className={picks.includes(f) ? 'on' : ''} onClick={() => togglePick(f)}>
+                        <i>{picks.includes(f) ? '✓' : ''}</i>{f}
+                      </button>
+                    ))}
+                    <button type="button" className="ms-done" onClick={() => setOpenPick(false)}>完成</button>
+                  </div>
+                </>
+              )}
+            </div>
             <select className="df-sel" aria-label="樓層" value={floor} onChange={e => { setFloor(e.target.value); setExtra([]); setRq('') }}>
               <option value="">樓層</option>
               {FLOORS.map(f => <option key={f} value={f}>{f}{groups.some(g => g.floor === f) ? '　✓' : ''}</option>)}
@@ -205,8 +224,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
           {sel.length > 0 && (
             <>
               <div className="bh-grp">{label} 配貨清單<span>{rows.length}</span></div>
-              {gen && hotel && !tplEdit && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>按樓層記在「{hotel}」名下</p>}
-              {tplEdit && gen && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>編輯中：通用物資清單（三間酒店共用）</p>}
+                            {tplEdit && <p className="note" style={{ textAlign: 'left', margin: '0 0 6px' }}>編輯中：{editSheet} 清單</p>}
               {rows.length === 0 && <div className="note">{canEdit ? '此單尚無清單，請按右上角「⚙ 編輯清單」，再按右下角「＋」加入物品，或複製其他清單' : '此單尚無清單，請聯絡倉管'}</div>}
               {!floor && !tplEdit && canSubmit && <p className="note" style={{ textAlign: 'left', color: 'var(--red)', margin: '0 0 6px' }}>請先選擇樓層，再填寫數量</p>}
               <div className="srch-row"><input className="search-inp" placeholder="🔍 搜尋物品" value={rq} onChange={e => setRq(e.target.value)} /></div>
@@ -239,7 +257,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
                 })}
               </div>
               {!tplEdit && canSubmit && floor && (
-                <div className="f-row"><label>{floor} 備註（可留空）</label><input value={notes[gk] || ''} onChange={e => setNotes({ ...notes, [gk]: e.target.value })} placeholder="例如：領用人、工號" /></div>
+                <div className="f-row"><label>{floor} 備註（可留空）</label><input value={notes[floor] || ''} onChange={e => setNotes({ ...notes, [floor]: e.target.value })} placeholder="例如：領用人、工號" /></div>
               )}
             </>
           )}
@@ -318,7 +336,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
               return groups.map(g => (
                 <div key={g.k}>
                   <div className="bh-grp">{g.floor}　{g.label}<span>{g.items.length}</span></div>
-                  {notes[g.k] && <p className="note" style={{ textAlign: 'left', margin: '0 0 4px' }}>備註：{notes[g.k]}</p>}
+                  {notes[g.floor] && <p className="note" style={{ textAlign: 'left', margin: '0 0 4px' }}>備註：{notes[g.floor]}</p>}
                   <div className="bh-batches">
                     {g.items.map(d => {
                       const s = byId[d.sid], before = left[d.sid] ?? num(s.stock), after = before - pcs(d)
@@ -343,7 +361,7 @@ export default function SupplyReq({ who, canEdit, canSubmit, defFloor = '' }) {
         </div>
       )}
       {view === 'form' && sel.length > 0 && (canSubmit || tplEdit) && <button className="fab" aria-label={tplEdit ? '加入清單' : '加其他物品'} title={tplEdit ? '加入清單' : '加其他物品'} onClick={() => setPick(true)}>＋</button>}
-      {drop && <Confirm confirmLabel="移除" text={`將移除 ${drop.floor}（${drop.label}）已填的 ${drop.items.length} 項數量。`} onConfirm={() => { dropGroup(drop); setDrop(null) }} onCancel={() => setDrop(null)} />}
+      {drop && <Confirm confirmLabel="移除" text={`將移除 ${drop.floor} 已填的 ${drop.items.length} 項數量。`} onConfirm={() => { dropGroup(drop); setDrop(null) }} onCancel={() => setDrop(null)} />}
       {undo && <Confirm text="將撤銷整張領用單，所有項目的庫存會還原。" onConfirm={() => doUndo(undo)} onCancel={() => setUndo(null)} />}
     </>
   )

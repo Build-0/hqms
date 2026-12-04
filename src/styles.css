@@ -1850,3 +1850,14 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .df-wrap .fstk.nt{top:calc(72px + env(safe-area-inset-top,0px))}
 /* 領用單填表時間：與上下內容保持距離 */
 .req-time{margin:12px 2px 14px;line-height:1.5;align-items:center}
+/* 配貨清單：下拉多選 */
+.ms{position:relative;min-width:0}
+.req-pick .ms-btn{display:flex;align-items:center;gap:6px;text-align:left;cursor:pointer;height:100%}
+.ms-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-btn i{font-style:normal;color:var(--sub)}
+.ms-back{position:fixed;inset:0;z-index:24}
+.ms-pop{position:absolute;left:0;top:calc(100% + 4px);z-index:25;min-width:100%;width:max-content;max-width:80vw;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px -8px rgba(20,35,48,.35);padding:6px}
+.ms-pop button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font-family:inherit;font-size:16px;text-align:left;cursor:pointer}
+.ms-pop button i{font-style:normal;width:22px;height:22px;flex-shrink:0;border:1.5px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ms-pop button.on i{background:var(--accent);border-color:var(--accent);color:#fff}
+.ms-pop button.ms-done{justify-content:center;font-weight:800;color:var(--accent);border-top:1px solid var(--line);border-radius:0;margin-top:4px}
