@@ -168,6 +168,14 @@ export async function uploadPhoto(file) {
   return sb.storage.from('photos').getPublicUrl(path).data.publicUrl
 }
 
+// 保密檔案存於私人儲存區，相片欄記為 'priv:路徑'；登入後換取限時連結才可開啟
+export async function signPrivate(refs) {
+  if (isLocal || !refs.length) return {}
+  const { data, error } = await sb.storage.from('private-docs').createSignedUrls(refs.map(r => r.slice(5)), 3600)
+  throwIf(error)
+  return Object.fromEntries(data.map((d, i) => [refs[i], d.signedUrl]))
+}
+
 // 附件（相片會壓縮；PDF、Excel、Word 等原檔上傳），回傳 { name, url, type }
 export async function uploadAttachment(file) {
   if (file.type.startsWith('image/')) return { name: file.name, url: await uploadPhoto(file), type: 'image' }

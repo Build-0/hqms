@@ -28,6 +28,14 @@ export default function LayoutRef({ session }) {
   useCrumb(yr !== null ? (yr ? `${yr} 年度` : '未分年份') : '', 3)
   const [busy, setBusy] = useState(false)
 
+  const [signed, setSigned] = useState({})
+  const src = p => (p.startsWith('priv:') ? signed[p] : p)
+  const isPriv = ps => ps.some(p => p.startsWith('priv:'))
+  useEffect(() => {
+    const refs = (rows || []).flatMap(r => r.photos || []).filter(p => p.startsWith('priv:'))
+    api.signPrivate(refs).then(setSigned).catch(e => toast(e.message))
+  }, [rows])
+
   const load = () => api.dbSelect(TABLE, { order: 'sort_order' }).then(setRows).catch(e => { setRows([]); toast(e.message) })
   useEffect(() => { load() }, [])
 
@@ -114,7 +122,7 @@ export default function LayoutRef({ session }) {
             ))}
             {list.filter(r => (r.year || '') === yr).flatMap(r => (r.photos || []).map((p, i) => (
               <div className="lr-card" key={r.id + '-' + i}>
-                <img src={p} alt={r.title} loading="lazy" onClick={() => setBig(p)} />
+                <img src={src(p)} alt={r.title} loading="lazy" onClick={() => src(p) && setBig(src(p))} />
                 <b>{r.title}{r.photos.length > 1 ? `（${i + 1}/${r.photos.length}）` : ''}</b>
                 {r.note && i === 0 && <small>{r.note}</small>}
                 {canEdit && i === 0 && <button className="mini" onClick={() => open(r)}>編輯</button>}
@@ -140,7 +148,9 @@ export default function LayoutRef({ session }) {
             <div className="f-row"><label>年份（例如 2026）</label><input value={form.year || ''} onChange={e => setForm({ ...form, year: e.target.value })} inputMode="numeric" /></div>
             <div className="f-row"><label>標題</label><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="例如：工作間內（保持大門關閉）" /></div>
             <div className="f-row"><label>文字（相片備註；不加相片則顯示為通告）</label><textarea rows={form.photos.length ? 2 : 10} value={form.note || ''} onChange={e => setForm({ ...form, note: e.target.value })} /></div>
-            <PhotoField label="參考相片" photos={form.photos} onChange={photos => setForm({ ...form, photos })} max={6} />
+            {isPriv(form.photos)
+              ? <p className="note">此記錄的圖片為保密檔案，只可修改標題及文字。</p>
+              : <PhotoField label="參考相片" photos={form.photos} onChange={photos => setForm({ ...form, photos })} max={6} />}
             {form.id && <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
               <button type="button" className="btn ghost" onClick={() => move(form, -1)}>▲ 排前</button>
               <button type="button" className="btn ghost" onClick={() => move(form, 1)}>▼ 排後</button>
