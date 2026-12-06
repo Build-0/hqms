@@ -1898,3 +1898,19 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .chem-pv .co-empty{font-size:14.5px}
 .chem-pv .bh-acts{padding:4px 12px 12px;gap:8px}
 .chem-pv .bh-acts .btn{padding:11px 0;font-size:14.5px}
+/* 化學品詳情：電腦版左右兩欄 */
+.chem-pv .pv-cols{display:block}
+.chem-pv .co-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chem-pv .co-kv.wide{grid-column:1/-1}
+.chem-pv .co-kv b{word-break:normal;overflow-wrap:anywhere}
+@media (min-width:820px){
+  .sheet.chem-pv{max-width:min(940px,94vw);width:94vw;padding:20px}
+  .chem-pv .pv-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start;padding-top:4px}
+  .chem-pv .co-box{margin:0;padding:0;border-top:none}
+  .chem-pv .pv-col:first-child{border-right:1px solid var(--line);padding-right:18px}
+  .chem-pv .pv-col .pv-t,.chem-pv .pv-col .bh-info,.chem-pv .pv-col .bh-batches{margin-left:0;margin-right:0}
+  .chem-pv .pv-col .bh-info{padding-left:0;padding-right:0;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .chem-pv .co-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chem-pv .bh-item{padding-left:0;padding-right:0}
+  .chem-pv .bh-acts{padding-left:0;padding-right:0;margin-top:6px}
+}

@@ -66,7 +66,7 @@ export default function ChemOrders({ product, edit }) {
   const lastCode = last ? (last.item_code || (sup.find(x => x.supplier === last.supplier) || {}).item_code || '') : ''   // 下單時冇填編號就用供應商清單入面嘅
   const supTxt = o => (o.supplier ? (sup.length === 1 && sup[0].supplier === o.supplier ? '' : o.supplier) : '未記供應商')   // 只得一個供應商時唔重複寫名
 
-  const kv = (k, v) => <div className="co-kv"><span>{k}</span><b>{v || '—'}</b></div>
+  const kv = (k, v, wide) => <div className={'co-kv' + (wide ? ' wide' : '')}><span>{k}</span><b>{v || '—'}</b></div>
   return (
     <div className="co-box">
       <div className="co-hd">🛒 供應商／下單</div>
@@ -76,11 +76,11 @@ export default function ChemOrders({ product, edit }) {
           <div className="co-grid">
             {kv('日期', dTxt(last.order_date))}
             {kv('數量', last.qty != null ? money(last.qty) + (last.unit ? ' ' + last.unit : '') : '')}
-            {kv('供應商', last.supplier || '未記供應商')}
+            {kv('供應商', last.supplier || '未記供應商', true)}
             {kv('Item code', lastCode)}
             {last.po_no ? kv('PO', last.po_no) : null}
             {last.delivery_date ? kv('到貨日期', dTxt(last.delivery_date)) : null}
-            {last.description ? kv('描述', last.description) : null}
+            {last.description ? kv('描述', last.description, true) : null}
           </div>
         ) : <div className="co-empty">尚無下單紀錄</div>}
       </div>

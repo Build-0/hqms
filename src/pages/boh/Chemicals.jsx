@@ -166,6 +166,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                             {num(p.min_stock) > 0 && <div className="bh-sl">最低 {p.min_stock}</div>}
                           </div>
                         </div>
+                        <div className="pv-cols"><div className="pv-col">
                         <div className="pv-t">產品資料</div>
                         <div className="bh-info">
                           {p.applicable_zh && <div><span>適用範圍</span><b>{p.applicable_zh}</b></div>}
@@ -190,7 +191,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                             })}
                           </div>
                         )}
-                        <ChemOrders product={p} edit={edit} />
+                        </div><div className="pv-col"><ChemOrders product={p} edit={edit} /></div></div>
                         {edit && (
                           <div className="bh-acts">
                             <button className="btn ghost" onClick={() => setRecv({ p, qty: '', expiry: '', date: today(), note: '' })}>＋ 進貨</button>
