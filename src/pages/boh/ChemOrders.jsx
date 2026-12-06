@@ -61,20 +61,23 @@ export default function ChemOrders({ product, edit }) {
     const s = sup.find(x => x.supplier === name)
     setFo(f => ({ ...f, supplier: name, ...(s ? { item_code: s.item_code || '', unit: s.unit || f.unit, price: s.price ?? f.price } : {}) }))
   }
-  const shown = all ? ord : ord.slice(0, 5)
+  const rest = last ? ord.filter(o => o.id !== last.id) : ord      // 最近一次已喺「上次下單」顯示，下面只列較早嘅
+  const shown = all ? rest : rest.slice(0, 5)
+  const lastCode = last ? (last.item_code || (sup.find(x => x.supplier === last.supplier) || {}).item_code || '') : ''   // 下單時冇填編號就用供應商清單入面嘅
+  const supTxt = o => (o.supplier ? (sup.length === 1 && sup[0].supplier === o.supplier ? '' : o.supplier) : '未記供應商')   // 只得一個供應商時唔重複寫名
 
   const kv = (k, v) => <div className="co-kv"><span>{k}</span><b>{v || '—'}</b></div>
   return (
     <div className="co-box">
       <div className="co-hd">🛒 供應商／下單</div>
       <div className={'co-last' + (last ? '' : ' none')}>
-        <div className="co-sec">上次下單</div>
+        <div className="co-sec">上次下單{edit && last && <button className="co-edit" style={{ float: 'right', margin: '-6px 0 0' }} onClick={() => setFo({ ...last, qty: last.qty ?? '', price: last.price ?? '', delivery_date: last.delivery_date || '', description: last.description || '' })} aria-label="修改">✎</button>}</div>
         {last ? (
           <div className="co-grid">
             {kv('日期', dTxt(last.order_date))}
             {kv('數量', last.qty != null ? money(last.qty) + (last.unit ? ' ' + last.unit : '') : '')}
             {kv('供應商', last.supplier || '未記供應商')}
-            {kv('Item code', last.item_code)}
+            {kv('Item code', lastCode)}
             {last.po_no ? kv('PO', last.po_no) : null}
             {last.delivery_date ? kv('到貨日期', dTxt(last.delivery_date)) : null}
             {last.description ? kv('描述', last.description) : null}
@@ -95,18 +98,18 @@ export default function ChemOrders({ product, edit }) {
         </div>
       ))}
 
-      {ord.length > 0 && <div className="co-sec">下單紀錄（{ord.length}）</div>}
+      {rest.length > 0 && <div className="co-sec">較早下單紀錄（{rest.length}）</div>}
       {shown.map(o => (
         <div key={o.id} className="co-row">
           <div className="co-date">{dTxt(o.order_date)}</div>
           <div className="co-main">
-            <b>{o.qty != null ? money(o.qty) + (o.unit ? ' ' + o.unit : '') : '—'} · {o.supplier || '未記供應商'}</b>
+            <b>{[o.qty != null ? money(o.qty) + (o.unit ? ' ' + o.unit : '') : '—', supTxt(o)].filter(Boolean).join(' · ')}</b>
             <small>{[o.item_code, o.po_no, o.delivery_date ? '到貨 ' + dTxt(o.delivery_date) : '', o.description, o.price != null ? 'HKD ' + money(o.price) : '', o.notes].filter(Boolean).join(' · ') || ' '}</small>
           </div>
           {edit && <button className="co-edit" onClick={() => setFo({ ...o, qty: o.qty ?? '', price: o.price ?? '', delivery_date: o.delivery_date || '', description: o.description || '' })} aria-label="修改">✎</button>}
         </div>
       ))}
-      {ord.length > 5 && <button className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${ord.length} 條`}</button>}
+      {rest.length > 5 && <button className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${rest.length} 條`}</button>}
       {edit && (
         <div className="co-acts">
           <button className="co-btn" onClick={() => setFs({ id: null, supplier: '', item_code: '', unit: '', price: '', notes: '' })}>＋ 供應商／code</button>
