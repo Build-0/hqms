@@ -85,8 +85,8 @@ export default function ChemOrders({ product, edit }) {
         ) : <div className="co-empty">尚無購買紀錄</div>}
       </div>
 
-      <div className="co-sec">供應商及貨號</div>
-      {sup.length === 0 && <div className="co-empty">尚無供應商</div>}
+      <div className="co-sec">常用供應商</div>
+      {sup.length === 0 && <div className="co-empty">未有儲存。加入後，下次訂貨可以一撳就複製貨號。</div>}
       {sup.map(s => (
         <div key={s.id} className="co-row">
           <div className="co-main">
@@ -112,7 +112,7 @@ export default function ChemOrders({ product, edit }) {
       {rest.length > 5 && <button className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${rest.length} 條`}</button>}
       {edit && (
         <div className="co-acts">
-          <button className="co-btn" onClick={() => setFs({ id: null, supplier: '', item_code: '', unit: '', price: '', notes: '' })}>＋ 供應商及貨號</button>
+          <button className="co-btn" onClick={() => setFs({ id: null, supplier: '', item_code: '', unit: '', price: '', notes: '' })}>＋ 常用供應商</button>
           <button className="co-btn pri" onClick={newOrd}>＋ 記錄購買</button>
         </div>
       )}
