@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today } from './shared'
+import { dmy } from '../../lib/dates'
 
 // 工具嘅採購紀錄（PO）：PO 資料由 Excel 匯入，到貨日期同單價人手補
 const money = n => (n == null || n === '' ? '' : Number(n).toLocaleString())
-const dTxt = d => (d ? String(d).slice(0, 10).replace(/-/g, '/') : '—')
+const dTxt = d => (d ? dmy(d) : '—')
 const EMPTY = { id: null, order_date: '', po_no: '', vendor: '', item_code: '', description: '', qty: '', unit: '', delivery_date: '', price: '', notes: '' }
 
 export default function ToolOrders({ tool, edit }) {

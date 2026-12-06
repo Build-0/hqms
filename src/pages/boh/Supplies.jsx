@@ -8,13 +8,14 @@ import { ReportModal, ListReport } from '../../components/Reports'
 import SupplyReq, { floorOf } from './SupplyReq'
 import SupplySort from './SupplySort'
 import { Thumb, ImageField, useImages, setCachedImage, num, today } from './shared'
+import { dmy, dmHm } from '../../lib/dates'
 
 const EMPTY = { name: '', name_en: '', code: '', unit_price: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', image: '' }
 export const ASSET = '固定資產'   // 此分類獨立成「固定資產」頁，不在消耗品頁顯示
 const KIND = { in: ['進貨', '#2e7d32'], out: ['出貨', '#c62828'], adj: ['盤點／調整', '#7a6a4f'] }
 const money = v => (v === '' || v == null ? null : parseFloat(v) || 0)
 // 登記時間（裝置本地時間）
-const when = v => { if (!v) return ''; const d = new Date(v); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+const when = dmHm
 const fmtMoney = v => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }))
 
 // 客房物資消耗品：進貨（日期、數量、供應商、單價、單號）、領用、盤點；庫存由異動記錄自動計算
@@ -123,7 +124,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
     title,
     filterText: [fk === 'low' ? '需補貨' : fk === 'neg' ? '負數庫存' : fk === 'off' ? '停用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
     cols: ['名稱', '編碼', '英文名', '單價', '庫存', '最低', '最近進貨', '供應商'],
-    groups: groups.map(g => ({ name: g.c, rows: g.items.map(s => { const li = lastIn(s.id); return { photo: img(s.id), cells: [s.name, s.code || '—', s.name_en || '—', fmtMoney(s.unit_price), `${s.stock} ${s.unit}`, num(s.min_stock) || '—', li ? `${li.happened_on}（${li.qty}）` : '—', (li && li.supplier) || s.supplier || '—'], cls: ['', '', '', '', low(s) ? 'rpt-red' : '', '', '', ''] } }) })),
+    groups: groups.map(g => ({ name: g.c, rows: g.items.map(s => { const li = lastIn(s.id); return { photo: img(s.id), cells: [s.name, s.code || '—', s.name_en || '—', fmtMoney(s.unit_price), `${s.stock} ${s.unit}`, num(s.min_stock) || '—', li ? `${dmy(li.happened_on)}（${li.qty}）` : '—', (li && li.supplier) || s.supplier || '—'], cls: ['', '', '', '', low(s) ? 'rpt-red' : '', '', '', ''] } }) })),
   })
   const pvS = pv ? list.find(x => x.id === pv) : null
 
@@ -146,7 +147,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
             <div key={m.id} className="bh-b" style={{ alignItems: 'flex-start', gap: 8 }}>
               <i className="bh-dot" style={{ background: KIND[m.kind][1], marginTop: 6 }} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <b>{nameOf(m.supply_id)}</b>　<small style={{ color: 'var(--sub)' }}>{m.happened_on}</small>
+                <b>{nameOf(m.supply_id)}</b>　<small style={{ color: 'var(--sub)' }}>{dmy(m.happened_on)}</small>
                 <small style={{ display: 'block', color: 'var(--sub)' }}>{[KIND[m.kind][0], m.supplier, m.unit_price != null && `單價 ${fmtMoney(m.unit_price)}`, m.invoice_no && `單號 ${m.invoice_no}`, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　·　')}</small>
                 <small style={{ display: 'block', color: 'var(--ink)' }}>登記：{m.by_name || '—'}　{when(m.created_at)}</small>
               </span>
@@ -224,7 +225,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                   <div><span>英文名</span><b>{s.name_en || '—'}</b></div>
                   <div><span>單價</span><b>{s.unit_price != null ? `MOP ${fmtMoney(s.unit_price)}` : '—'}</b></div>
                   <div><span>常用供應商</span><b>{s.supplier || '—'}</b></div>
-                  <div><span>最近進貨</span><b>{li ? `${li.happened_on}　${li.qty} ${s.unit}${li.supplier ? '　' + li.supplier : ''}` : '尚無進貨記錄'}</b></div>
+                  <div><span>最近進貨</span><b>{li ? `${dmy(li.happened_on)}　${li.qty} ${s.unit}${li.supplier ? '　' + li.supplier : ''}` : '尚無進貨記錄'}</b></div>
                   {s.notes && <div><span>備註</span><b>{s.notes}</b></div>}
                 </div>
                 <div className="bh-batches">
@@ -235,7 +236,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                     <div key={m.id} className="bh-b" style={{ alignItems: 'flex-start', gap: 8 }}>
                       <i className="bh-dot" style={{ background: KIND[m.kind][1], marginTop: 6 }} />
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        {m.happened_on}　<small style={{ color: 'var(--sub)' }}>{KIND[m.kind][0]}</small>
+                        {dmy(m.happened_on)}　<small style={{ color: 'var(--sub)' }}>{KIND[m.kind][0]}</small>
                         {(m.supplier || m.unit_price != null || m.invoice_no || m.note) && <small style={{ display: 'block', color: 'var(--sub)' }}>{[m.supplier, m.unit_price != null && `單價 ${fmtMoney(m.unit_price)}`, m.invoice_no && `單號 ${m.invoice_no}`, m.note].filter(Boolean).join('　·　')}</small>}
                       </span>
                       <b style={{ color: KIND[m.kind][1] }}>{m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : ''}{m.qty}</b>

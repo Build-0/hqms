@@ -3,7 +3,7 @@ import * as api from '../lib/api'
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { ReportModal, ListReport } from '../components/Reports'
 import { toast } from '../lib/toast'
-import { todayStr } from '../lib/dates'
+import { todayStr, dmy } from '../lib/dates'
 import { SUP_FLOORS } from '../lib/accounts'
 import { SOFA_ROOMS, SOFA_FLOORS, SOFA_TYPE } from '../data/sofaRooms'
 
@@ -125,11 +125,11 @@ export default function Sofa({ list, session, onList }) {
             <p><span className="badge" style={{ background: ST[cur.k].bg, color: ST[cur.k].c, border: cur.k === 'none' ? '1px dashed #9aa6b1' : 'none', fontSize: 14, padding: '4px 12px' }}>{ST[cur.k].t}</span></p>
             {cur.ds.map(d => (
               <div className="kv" key={d.id}>
-                <span className="k">{d.register_date || (d.created_at || '').slice(0, 10)}</span>
+                <span className="k">{dmy(d.register_date || (d.created_at || '').slice(0, 10))}</span>
                 <span className="v">{(['high', 'medium', 'low'].includes(d.severity) ? ST[d.severity].t : '')} · {d.status === 'done' ? '已修復' : d.status === 'processing' ? '處理中' : '待處理'}{d.note ? `：${d.note}` : ''}</span>
               </div>
             ))}
-            {cur.k === 'ok' && <div className="kv"><span className="k">確認人</span><span className="v">{chkOf[cur.room].ok_by || '—'}　{(chkOf[cur.room].ok_at || '').slice(0, 10)}</span></div>}
+            {cur.k === 'ok' && <div className="kv"><span className="k">確認人</span><span className="v">{chkOf[cur.room].ok_by || '—'}　{dmy((chkOf[cur.room].ok_at || '').slice(0, 10))}</span></div>}
             {cur.k === 'none' && <p className="src-note">這間房還沒有檢查記錄。檢查後如有問題，請登記缺陷；沒有問題請確認。</p>}
             {canConfirm && (cur.k === 'none') && <button className="btn" onClick={() => confirmOk(cur.room)}>✅ 確認無問題</button>}
             {canConfirm && cur.k === 'ok' && <button className="btn alt" onClick={() => undoOk(cur.room)}>↩ 取消確認</button>}

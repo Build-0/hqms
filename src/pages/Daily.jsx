@@ -2,7 +2,7 @@ import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { useEffect, useState } from 'react'
 import * as api from '../lib/api'
 import { DEFAULT_CATEGORIES } from '../data/seedData'
-import { todayStr, addDaysStr } from '../lib/dates'
+import { todayStr, addDaysStr, dm } from '../lib/dates'
 import { toast } from '../lib/toast'
 import { ReportModal, SpeechSheet } from '../components/Reports'
 import { canExport } from '../lib/accounts'
@@ -209,8 +209,8 @@ export default function Daily() {
   // 全部查房記錄（排除上面已列出嘅近 7 日項目）
   const inTop = new Set(digest.top.flatMap(t => t.names || [t.name]))
   const inGood = new Set(digest.good.flatMap(t => t.names || [t.name]))
-  digest.allTop.filter(t => !inTop.has(t.name)).forEach(t => cands.push({ key: 'd:' + t.name, group: '全部查房記錄 · 問題', kind: 'finding', source: '查房記錄', title: t.name, meta: `查房 ${t.n} 次 · 最近 ${(t.last || '').slice(5)}${t.floors.length ? ' · ' + t.floors.map(f => f + '樓').join('、') : ''}`, topic: allTopics.find(x => x.id === t.topic_id), photos: t.photos }))
-  digest.allGood.filter(t => !inGood.has(t.name)).forEach(t => cands.push({ key: 'g:' + t.name, group: '全部查房記錄 · 做得好', kind: 'good', source: '做得好', title: t.name, meta: `做得好 ${t.n} 次 · 最近 ${(t.last || '').slice(5)}`, photos: t.photos }))
+  digest.allTop.filter(t => !inTop.has(t.name)).forEach(t => cands.push({ key: 'd:' + t.name, group: '全部查房記錄 · 問題', kind: 'finding', source: '查房記錄', title: t.name, meta: `查房 ${t.n} 次 · 最近 ${dm(t.last)}${t.floors.length ? ' · ' + t.floors.map(f => f + '樓').join('、') : ''}`, topic: allTopics.find(x => x.id === t.topic_id), photos: t.photos }))
+  digest.allGood.filter(t => !inGood.has(t.name)).forEach(t => cands.push({ key: 'g:' + t.name, group: '全部查房記錄 · 做得好', kind: 'good', source: '做得好', title: t.name, meta: `做得好 ${t.n} 次 · 最近 ${dm(t.last)}`, photos: t.photos }))
   allTopics.forEach(t => cands.push({ key: 't:' + t.id, group: '主題庫 · ' + t.category, kind: 'topic', source: t.category, title: t.title, topic: t, photos: t.photos }))
   const byKey = k => cands.find(c => c.key === k)
   const MAXT = 3

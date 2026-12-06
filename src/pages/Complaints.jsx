@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../lib/api'
 import { DEFAULT_CATEGORIES, NATURES, DEPTS } from '../data/seedData'
 import { metaOf } from '../lib/cats'
-import { todayStr, addDaysStr } from '../lib/dates'
+import { todayStr, addDaysStr, dmy, dm } from '../lib/dates'
 import { toast } from '../lib/toast'
 import { PhotoGrid, PhotoField } from '../components/Photos'
 import Confirm from '../components/Confirm'
@@ -463,7 +463,7 @@ export default function Complaints() {
                   {abuse && <span className="badge b-gray">🚫 濫訴</span>}
                   <span className="room">{c.room}</span>
                   {c.photos?.length > 0 && <span className="ph-count">📷{c.photos.length}</span>}
-                  <span className="cdate" style={{ fontSize: 11, color: 'var(--sub)' }}>{wholeSpan ? c.date : c.date.slice(5)}</span>
+                  <span className="cdate" style={{ fontSize: 11, color: 'var(--sub)' }}>{wholeSpan ? dmy(c.date) : dm(c.date)}</span>
                   <span className="desc">{c.guest_comment}</span>
                   <button className="row-ico" onClick={e => { e.stopPropagation(); setForm({ ...EMPTY, ...c, dept: deptOf(c), nature: natOf(c) }) }}>✏️</button>
                   <button className="row-ico del" onClick={e => { e.stopPropagation(); setConfirmDel(c) }}>🗑</button>
@@ -606,7 +606,7 @@ export default function Complaints() {
 
       {confirmDel && (
         <Confirm
-          text={`${confirmDel.date} · ${confirmDel.room} 房「${confirmDel.guest_comment}」的記錄會被永久刪除。`}
+          text={`${dmy(confirmDel.date)} · ${confirmDel.room} 房「${confirmDel.guest_comment}」的記錄會被永久刪除。`}
           onConfirm={async () => { await api.deleteComplaint(confirmDel.id); setConfirmDel(null); setOpen(null); toast('已刪除記錄'); load() }}
           onCancel={() => setConfirmDel(null)}
         />

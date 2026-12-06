@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { todayStr } from '../lib/dates'
+import { todayStr, dmy, dm } from '../lib/dates'
 import { canExport, EXPORT_MSG } from '../lib/accounts'
 import { savePdf, sharePending, openPdf } from '../lib/pdf'
 
@@ -156,7 +156,7 @@ export function ScoresReport({ data }) {
                   <td>{p.floor || '—'}</td><td>{p.name}</td>
                   <td>{p.total == null ? '—' : <span className="rpt-tag" style={{ background: p.color }}>{p.total}</span>}</td>
                   <td className="rpt-red">{p.weak.length >= 7 ? '全部 7 項' : p.weak.join('、') || '—'}</td>
-                  <td className="rpt-mut">{p.date || '—'}</td>
+                  <td className="rpt-mut">{dmy(p.date) || '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -190,7 +190,7 @@ export function ScoresReport({ data }) {
                 <td>{p.floor || '—'}</td><td>{p.name}</td>
                 <td><span className="rpt-tag" style={{ background: p.color }}>{p.total}</span></td>
                 <td className="rpt-red">{p.weak.length >= 7 ? '全部 7 項' : p.weak.join('、') || '—'}</td>
-                <td className="rpt-mut">{p.date}</td>
+                <td className="rpt-mut">{dmy(p.date)}</td>
               </tr>
             ))}
           </tbody>
@@ -220,7 +220,7 @@ export function ComplaintsReport({ data }) {
           <tbody>
             {rows.map((c, i) => (
               <tr key={i}>
-                <td className="rpt-nw">{c.date.slice(5)}</td><td className="rpt-nw">{c.room}</td>
+                <td className="rpt-nw">{dm(c.date)}</td><td className="rpt-nw">{c.room}</td>
                 <td>{c.category}{c.tag ? <span className="rpt-mut"> · {c.tag}</span> : ''}</td>
                 <td>{c.guest_comment}{withPhotos && (c.photos || []).length > 0 && <div className="rpt-fd-ph">{c.photos.slice(0, 3).map((p, k) => <img key={k} src={p} alt="" />)}</div>}</td><td>{c.improvement || '—'}</td>
               </tr>
@@ -351,7 +351,7 @@ export function FindingsReport({ data, withPhotos, onTogglePhotos }) {
             <div className="rpt-fd-ph">{r.photos.slice(0, 4).map((p, k) => <img key={k} src={p} alt="" />)}</div>
           )}
           <div className="rpt-fd-tx">
-            <div><b>{r.name}</b>{r.room ? <span className="rpt-mut"> · {r.room} 房</span> : ''} <span className="rpt-mut">· {r.date.slice(5)}</span></div>
+            <div><b>{r.name}</b>{r.room ? <span className="rpt-mut"> · {r.room} 房</span> : ''} <span className="rpt-mut">· {dm(r.date)}</span></div>
             <div style={{ color: r.kind === 'good' ? '#1b8a5a' : '#c62828', fontWeight: 700 }}>{r.kind === 'good' ? '⭐ 做得好：' : '⚠ 問題：'}{r.tags}</div>
             {r.note && <div className="rpt-mut">{r.note}</div>}
           </div>
@@ -384,7 +384,7 @@ export function BohReport({ data }) {
       <Sub>臨期／已過期批次（30 日內）</Sub>
       {expiring.length === 0 ? <Empty>沒有臨期批次</Empty> : (
         <table className="rpt-t"><thead><tr><th>清潔劑</th><th>到期日</th><th>剩餘</th><th>狀態</th></tr></thead>
-          <tbody>{expiring.map((b, i) => <tr key={i}><td>{b.name}</td><td className="rpt-nw">{b.expiry}</td><td>{b.qty}</td><td className={b.days < 0 ? 'rpt-red' : ''}>{b.days < 0 ? '已過期' : '剩 ' + b.days + ' 天'}</td></tr>)}</tbody></table>
+          <tbody>{expiring.map((b, i) => <tr key={i}><td>{b.name}</td><td className="rpt-nw">{dmy(b.expiry)}</td><td>{b.qty}</td><td className={b.days < 0 ? 'rpt-red' : ''}>{b.days < 0 ? '已過期' : '剩 ' + b.days + ' 天'}</td></tr>)}</tbody></table>
       )}
       <div className="rpt-two">
         <div><Sub>吸塵機 · 共 {vacuums.total} 台</Sub>
@@ -433,7 +433,7 @@ export function DefectReport({ data }) {
               <div className="rpt-fd" key={i}>
                 {withPhotos && Array.isArray(d.photos) && d.photos.length > 0 && <div className="rpt-fd-ph">{d.photos.slice(0, 2).map((p, k) => <img key={k} src={p} alt="" />)}</div>}
                 <div className="rpt-fd-tx">
-                  <div><b style={{ fontSize: '1.15em' }}>{d.room}</b> <span className="rpt-tag" style={{ background: sevColor[d.severity] || '#6b7785' }}>{lab(severity, d.severity)}</span> <span className="rpt-mut">{lab(status, d.status)} · {d.register_date || (d.created_at || '').slice(0, 10)}</span></div>
+                  <div><b style={{ fontSize: '1.15em' }}>{d.room}</b> <span className="rpt-tag" style={{ background: sevColor[d.severity] || '#6b7785' }}>{lab(severity, d.severity)}</span> <span className="rpt-mut">{lab(status, d.status)} · {dmy(d.register_date || (d.created_at || '').slice(0, 10))}</span></div>
                   <div style={{ fontWeight: 700 }}>{d.type}</div>
                   {clean(d.note) && <div className="rpt-mut">{clean(d.note)}</div>}
                 </div>

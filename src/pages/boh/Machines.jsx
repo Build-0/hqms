@@ -3,6 +3,7 @@ import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import { Thumb, ImageField, useImages, setCachedImage, ListManager, today } from './shared'
+import { dmy, dm } from '../../lib/dates'
 
 const natural = (a, b) => String(a || '').localeCompare(String(b || ''), 'zh-Hant', { numeric: true })
 const byNo = (a, b) => (!a.label - !b.label) || natural(a.label, b.label)   // 按機號：3A、3B、3C…，冇機號排最後
@@ -120,7 +121,7 @@ export default function Machines({ kind, d, edit, reload, reg }) {
       groups: [{
         name: `維修記錄（${shown.length} 部機）`,
         rows: all.map(({ x, r }) => {
-          const head = rp === 'no' ? [title(x), r.service_date] : [r.service_date, title(x)]
+          const head = rp === 'no' ? [title(x), dmy(r.service_date)] : [dmy(r.service_date), title(x)]
           return { cells: [...head, x.floor_code || '—', r.description, x.status], cls: ['', '', '', '', x.status !== '正常' ? 'rpt-red' : ''] }
         }),
       }],
@@ -179,7 +180,7 @@ export default function Machines({ kind, d, edit, reload, reg }) {
                     <>
                       {(!miss.length || x.status !== '正常') && <span className={`badge ${STATUS_CLS[x.status] || 'b-gray'}`}>{x.status}</span>}
                       {miss.length > 0 && <span className="sq-miss" title={'缺：' + miss.join('、')}>缺：{miss.join('、')}</span>}
-                      {rp && lastRep(x) && <span className="sq-rep">{String(lastRep(x).service_date).slice(5).replace('-', '/')} {lastRep(x).description.replace(/^ *20[0-9]{2}[./][0-9]{1,2}[./][0-9]{1,2} */, '')}<i>{x.floor_code || '—'} · 維修 {repairs.get(x.id).length} 次</i></span>}
+                      {rp && lastRep(x) && <span className="sq-rep">{dm(lastRep(x).service_date)} {lastRep(x).description.replace(/^ *20[0-9]{2}[./][0-9]{1,2}[./][0-9]{1,2} */, '')}<i>{x.floor_code || '—'} · 維修 {repairs.get(x.id).length} 次</i></span>}
                     </>
                   )
                 })()}
@@ -214,7 +215,7 @@ export default function Machines({ kind, d, edit, reload, reg }) {
             <div className="fd-std"><div className="fd-std-h" style={{ color: 'var(--ink)' }}>保養記錄（{mOf(cur.id).length}）</div>
               {mOf(cur.id).length === 0 && <div className="fd-std-none">尚無記錄</div>}
               {mOf(cur.id).map(r => (
-                <div key={r.id} className="bh-maint"><span className="bh-md">{r.service_date}</span><span style={{ flex: 1 }}>{r.description}</span>{isVac && <button type="button" className={'bh-kind' + (r.kind === 'move' ? '' : ' rep')} disabled={!edit} title={edit ? '點按切換「維修／調動」' : ''} onClick={() => flipKind(r)}>{r.kind === 'move' ? '調動' : '維修'}</button>}{edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => delMaint(r)}>✕</button>}</div>
+                <div key={r.id} className="bh-maint"><span className="bh-md">{dmy(r.service_date)}</span><span style={{ flex: 1 }}>{r.description}</span>{isVac && <button type="button" className={'bh-kind' + (r.kind === 'move' ? '' : ' rep')} disabled={!edit} title={edit ? '點按切換「維修／調動」' : ''} onClick={() => flipKind(r)}>{r.kind === 'move' ? '調動' : '維修'}</button>}{edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => delMaint(r)}>✕</button>}</div>
               ))}
               {edit && (
                 <div style={{ marginTop: 10 }}>

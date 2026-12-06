@@ -6,6 +6,7 @@ import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import ChemOrders from './ChemOrders'
 import { Thumb, ImageField, useImages, useLastOrder, setCachedImage, num, today, daysUntil } from './shared'
+import { dmy } from '../../lib/dates'
 
 const EMPTY = { category_id: '', name_zh: '', name_en: '', applicable_zh: '', dilution_zh: '', rinse: 'no', min_stock: 0, status: '啟用', image: '' }
 
@@ -95,7 +96,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
       name: `${g.c.icon || ''} ${g.c.name_zh}`,
       rows: g.items.map(p => {
         const b = batchesOf(p.id).find(x => num(x.qty_remaining) > 0 && x.expiry_date)
-        return { photo: img(p.id), cells: [p.name_zh, p.stock, num(p.min_stock) || '—', b ? b.expiry_date : '—', active(p) ? '啟用' : '停用'], cls: ['', low(p) ? 'rpt-red' : '', '', b && daysUntil(b.expiry_date) <= 30 ? 'rpt-red' : '', ''] }
+        return { photo: img(p.id), cells: [p.name_zh, p.stock, num(p.min_stock) || '—', b ? dmy(b.expiry_date) : '—', active(p) ? '啟用' : '停用'], cls: ['', low(p) ? 'rpt-red' : '', '', b && daysUntil(b.expiry_date) <= 30 ? 'rpt-red' : '', ''] }
       }),
     })),
   })
@@ -179,7 +180,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                               return (
                                 <div key={b.id} className="bh-b">
                                   <i className={`bh-dot ${cls}`} />
-                                  <span style={{ flex: 1 }}>{b.expiry_date || '未設效期'}{dd !== null && dd < 0 ? '（已過期）' : dd !== null && dd <= 30 ? `（剩${dd}天）` : ''}</span>
+                                  <span style={{ flex: 1 }}>{dmy(b.expiry_date) || '未設效期'}{dd !== null && dd < 0 ? '（已過期）' : dd !== null && dd <= 30 ? `（剩${dd}天）` : ''}</span>
                                   <b>{b.qty_remaining}</b>
                                   {edit && <button className="linky" onClick={() => setBe({ ...b })}>✎</button>}
                                   {edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => setDel(b)}>✕</button>}
@@ -276,7 +277,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
           </div>
         </div>
       )}
-      {del && <Confirm text={`會刪除這個批次（到期日 ${del.expiry_date || '未設'}，剩餘 ${del.qty_remaining}）。`} onConfirm={() => delBatch(del)} onCancel={() => setDel(null)} />}
+      {del && <Confirm text={`會刪除這個批次（到期日 ${dmy(del.expiry_date) || '未設'}，剩餘 ${del.qty_remaining}）。`} onConfirm={() => delBatch(del)} onCancel={() => setDel(null)} />}
       {cm && <CatManager d={d} onClose={() => setCm(false)} reload={reload} />}
     </>
   )

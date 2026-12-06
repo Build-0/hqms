@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { compressImage } from '../../lib/image'
 import { toast } from '../../lib/toast'
+import { dmy } from '../../lib/dates'
 
 // 相片很大（資料表內嵌 base64）：列表先不載入，之後分批背景載入並快取
 const cache = new Map()
@@ -12,7 +13,7 @@ export function useLastOrder(table, key, refresh) {
   useEffect(() => {
     api.dbSelect(table, { cols: `id,${key},order_date`, order: 'order_date', asc: false }).then(rows => {
       const m = new Map()
-      for (const r of rows) if (r[key] != null && r.order_date && !m.has(r[key])) m.set(r[key], String(r.order_date).slice(0, 10).replace(/-/g, '/'))
+      for (const r of rows) if (r[key] != null && r.order_date && !m.has(r[key])) m.set(r[key], dmy(r.order_date))
       setMap(m)
     }).catch(() => {})
   }, [table, key, refresh])

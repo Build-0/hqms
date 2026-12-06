@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '../lib/api'
 import { toast } from '../lib/toast'
-import { todayStr } from '../lib/dates'
+import { todayStr, dmy } from '../lib/dates'
 import { useBack } from '../lib/nav'
 import { ToolBar, ExportBtn } from '../components/ui'
 import Icon from '../components/Icon'
@@ -175,7 +175,7 @@ export default function MachineTraining({ canEdit, who }) {
     const m = machOf(ses.machine_id)
     return (
       <>
-        <ToolBar label={`${ses.title} · ${ses.train_date}`}><ExportBtn onClick={() => setReport('sign')} /></ToolBar>
+        <ToolBar label={`${ses.title} · ${dmy(ses.train_date)}`}><ExportBtn onClick={() => setReport('sign')} /></ToolBar>
         <p className="pa-stat">已簽到 {done} ／ {people.length} 人{m ? '　·　機器：' + m.name + '（登記即標已掌握）' : ''}{ses.trainer ? '　·　導師：' + ses.trainer : ''}{ses.notes ? '　·　' + ses.notes : ''}</p>
         {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
         {groups.map(g => (
@@ -197,7 +197,7 @@ export default function MachineTraining({ canEdit, who }) {
         {canEdit && <button className="btn alt" style={{ marginTop: 10 }} onClick={signAll}>全部標為已簽到</button>}
         {canEdit && <button className="btn danger sm-quiet" onClick={() => window.confirm('刪除此培訓場次及全部簽到紀錄？') && delSession()}>刪除這個培訓場次</button>}
         {report === 'sign' && (
-          <ReportModal signPage title={`${ses.title}${ses.title_en ? ' ' + ses.title_en : ''} 簽到表 Sign-in Sheet`} sub={`${ses.train_date}${ses.trainer ? ' · 導師 Trainer ' + ses.trainer : ''}`} onClose={() => setReport(null)}>
+          <ReportModal signPage title={`${ses.title}${ses.title_en ? ' ' + ses.title_en : ''} 簽到表 Sign-in Sheet`} sub={`${dmy(ses.train_date)}${ses.trainer ? ' · 導師 Trainer ' + ses.trainer : ''}`} onClose={() => setReport(null)}>
             <SignSheet s={ses} />
           </ReportModal>
         )}
@@ -285,7 +285,7 @@ export default function MachineTraining({ canEdit, who }) {
           <div className="pa-grid pa-grid-an">
             {sessions.map(s => (
               <button className="pa-sq pa-an" key={s.id} onClick={() => setSid(s.id)}>
-                <span className="pa-sq-top"><em>{s.train_date}</em>{machOf(s.machine_id) && <small className="pa-kind">{machOf(s.machine_id).name}</small>}</span>
+                <span className="pa-sq-top"><em>{dmy(s.train_date)}</em>{machOf(s.machine_id) && <small className="pa-kind">{machOf(s.machine_id).name}</small>}</span>
                 <b className="pa-sq-name">{s.title}</b>
                 <span className="pa-sq-post"><span className="st-qty">{cntOf(s.id)}<small> ／ {people.length} 人已簽到</small></span>{s.trainer && <span>導師：{s.trainer}</span>}{s.notes && <span className="pa-sq-area">{s.notes}</span>}</span>
               </button>

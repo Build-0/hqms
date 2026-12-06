@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today } from './shared'
+import { dmy } from '../../lib/dates'
 
 // 清潔劑：供應商＋item code 清單，同每次下單紀錄（上次下單日期／數量／供應商／item code）
 const money = n => (n == null || n === '' ? '' : Number(n).toLocaleString())
-const dTxt = d => (d ? String(d).slice(0, 10).replace(/-/g, '/') : '—')
+const dTxt = d => (d ? dmy(d) : '—')
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('已複製 ' + t) } catch { toast('複製失敗，請手動抄：' + t) } }
 
 export default function ChemOrders({ product, edit }) {

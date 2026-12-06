@@ -1,6 +1,6 @@
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { useMemo, useState } from 'react'
-import { addDaysStr, todayStr } from '../lib/dates'
+import { addDaysStr, todayStr, dm } from '../lib/dates'
 import { computePerf, LEVELS, PERF_DAYS, SCORE_DIMS, SCORE_MAX } from '../lib/perf'
 import { staffName } from '../components/Staff'
 import { ReportModal, ScoresReport } from '../components/Reports'
@@ -101,10 +101,10 @@ export default function Perf({ rows, tagById, atts, onStaff, edit }) {
               <div className="dim-cell total"><span className="dv" style={{ color: view.p.level.color }}>{view.p.total}</span><span className="dk">總分/{SCORE_MAX}</span></div>
             </div>
             {view.p.issues.length > 0 && <div className="fd-std"><div className="fd-std-h">❌ 問題記錄</div>
-              {view.p.issues.slice().sort((x, y) => y.date.localeCompare(x.date)).slice(0, 15).map((it, i) => <div key={i} className="pf-line"><span>{it.date.slice(5)}{it.time ? ` ${it.time}` : ''}</span><span>{it.name}{it.insp ? ` · ${it.insp}` : ''}{it.room ? ` · ${it.room}房` : ''}</span></div>)}
+              {view.p.issues.slice().sort((x, y) => y.date.localeCompare(x.date)).slice(0, 15).map((it, i) => <div key={i} className="pf-line"><span>{dm(it.date)}{it.time ? ` ${it.time}` : ''}</span><span>{it.name}{it.insp ? ` · ${it.insp}` : ''}{it.room ? ` · ${it.room}房` : ''}</span></div>)}
             </div>}
             {view.p.goods.length > 0 && <div className="fd-std"><div className="fd-std-h good">⭐ 做得好</div>
-              {view.p.goods.slice().sort((x, y) => y.date.localeCompare(x.date)).slice(0, 10).map((it, i) => <div key={i} className="pf-line"><span>{it.date.slice(5)}{it.time ? ` ${it.time}` : ''}</span><span>{it.name}{it.insp ? ` · ${it.insp}` : ''}</span></div>)}
+              {view.p.goods.slice().sort((x, y) => y.date.localeCompare(x.date)).slice(0, 10).map((it, i) => <div key={i} className="pf-line"><span>{dm(it.date)}{it.time ? ` ${it.time}` : ''}</span><span>{it.name}{it.insp ? ` · ${it.insp}` : ''}</span></div>)}
             </div>}
             <PersonSplit p={view.p} />
             <button className="btn ghost" onClick={() => setView(null)}>關閉</button>

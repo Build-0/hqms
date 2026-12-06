@@ -2,7 +2,7 @@ import { Ordered } from '../lib/cardOrder'
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { useEffect, useMemo, useState } from 'react'
 import * as api from '../lib/api'
-import { todayStr } from '../lib/dates'
+import { todayStr, dmy } from '../lib/dates'
 import { toast } from '../lib/toast'
 import { PhotoGrid, PhotoField } from '../components/Photos'
 import Confirm from '../components/Confirm'
@@ -168,7 +168,7 @@ export default function Defects({ session, init }) {
                     <div className="df-top"><b className="df-room">{d.room}</b><span className={`badge ${sv.cls}`}>{sv.label}</span><span className={`badge ${st.cls}`}>{st.label}</span></div>
                     <div className="df-type">{d.type}</div>
                     {d.note && <div className="df-note">{d.note}</div>}
-                    <div className="df-meta">{d.created_by_name} · {regDate(d)}{d.photos?.length > 0 && ` · 📷${d.photos.length}`}</div>
+                    <div className="df-meta">{d.created_by_name} · {dmy(regDate(d))}{d.photos?.length > 0 && ` · 📷${d.photos.length}`}</div>
                   </div>
                   {d.photos?.[0] && <img className="df-thumb" src={d.photos[0]} alt="" loading="lazy" />}
                 </div>
@@ -230,8 +230,8 @@ export default function Defects({ session, init }) {
             </div>
             <div className="kv"><span className="k">缺陷類型</span><span className="v">{view.type}</span></div>
             <div className="kv"><span className="k">備註</span><span className="v">{view.note || '無'}</span></div>
-            <div className="kv"><span className="k">登記日期</span><span className="v">{regDate(view) || '—'}</span></div>
-            {view.status === 'done' && view.fixed_date && <div className="kv"><span className="k">修復日期</span><span className="v">{view.fixed_date}</span></div>}
+            <div className="kv"><span className="k">登記日期</span><span className="v">{dmy(regDate(view)) || '—'}</span></div>
+            {view.status === 'done' && view.fixed_date && <div className="kv"><span className="k">修復日期</span><span className="v">{dmy(view.fixed_date)}</span></div>}
             <div className="kv"><span className="k">登記人</span><span className="v">{view.created_by_name}（{view.created_by}）</span></div>
             <PhotoGrid photos={view.photos} />
             {full && (

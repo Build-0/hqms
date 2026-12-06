@@ -9,7 +9,7 @@ import MachineTraining from './MachineTraining'
 import { useBack, useCrumb } from '../lib/nav'
 import { itemLevel } from '../lib/accounts'
 import { toast } from '../lib/toast'
-import { todayStr } from '../lib/dates'
+import { todayStr, dmy } from '../lib/dates'
 
 // 公共地區管理（管理員可改；公眾主管可查看）。右上角可切換 中文／English。
 const GRPS = ['商場', '前區', '後區', '深度清潔', '管理支援']   // 「替補」另外加喺 Roster，唔放喺新增崗位預設
@@ -253,7 +253,7 @@ function Roster({ d, load, log, staffOf, canEdit }) {
               <div className="chips wrap">{LANGS.map(l => <button key={l} className={`chip ${edit.langs.includes(l) ? 'on' : ''}`} onClick={() => setEdit({ ...edit, langs: tg(edit.langs, l) })}>{en ? LANG_EN[l] : l}</button>)}</div></div>
             {edit.kind !== 'HSKP' && <div className="f-row"><label>{edit.kind === '外借' ? tr('休息日期（外借人員，按實際）', 'Days off (borrowed staff, as scheduled)') : tr('休息日期（寶潔力每月休 1 天）', 'Days off (Pro-Cleaning: 1 per month)')}</label>
               <input type="date" value="" onChange={e => e.target.value && setEdit({ ...edit, rest_dates: [...edit.rest_dates, e.target.value].sort() })} />
-              <div className="chips wrap" style={{ marginTop: 6 }}>{edit.rest_dates.map(x => <button key={x} className="chip on" onClick={() => setEdit({ ...edit, rest_dates: edit.rest_dates.filter(y => y !== x) })}>{x} ✕</button>)}</div></div>}
+              <div className="chips wrap" style={{ marginTop: 6 }}>{edit.rest_dates.map(x => <button key={x} className="chip on" onClick={() => setEdit({ ...edit, rest_dates: edit.rest_dates.filter(y => y !== x) })}>{dmy(x)} ✕</button>)}</div></div>}
             <div className="f-row"><label>{tr('人員備註', 'Staff notes')}</label><textarea rows={Math.min(14, Math.max(3, (edit.notes || '').split('\n').length + 1))} value={edit.notes} onChange={e => setEdit({ ...edit, notes: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', lineHeight: 1.6 }} /></div>
             {!edit.staffOnly && <>
             <div className="pa-sep">{tr('崗位資料', 'Post')}</div>
@@ -348,7 +348,7 @@ function Annual({ log, canEdit, who }) {
   const list = rows.filter(r => r.cat === cat).sort((a, b) => String(a.plan_date || '9999').localeCompare(String(b.plan_date || '9999')) || a.sort_order - b.sort_order)
   const loc = (r, k) => (en && r[k + '_en']) || r[k]
   const itemName = r => (en && r.title_en) || r.title || areaLabel(r.area) || tr('（未命名）', '(Untitled)')
-  const rangeText = r => (r.plan_date ? (r.end_date && r.end_date !== r.plan_date ? r.plan_date + ' → ' + r.end_date : r.plan_date) : '')
+  const rangeText = r => (r.plan_date ? (r.end_date && r.end_date !== r.plan_date ? dmy(r.plan_date) + ' → ' + dmy(r.end_date) : dmy(r.plan_date)) : '')
   const areaLabel = a => String(a || '').split('、').filter(Boolean).map(x => { const m = ANNUAL_AREAS.find(y => y[0] === x); return m ? (en ? m[1] : m[0]) : x }).join(en ? ', ' : '、')
   const freqLabel = fq => { const m = ANNUAL_FREQ.find(y => y[0] === fq); return m ? (en ? m[1] : m[0]) : fq }
   const stLabel = s => (en ? ANNUAL_STATUS_EN[s] || s : s)
@@ -398,7 +398,7 @@ function Annual({ log, canEdit, who }) {
             </span>
             <button className="an-rec" onClick={e => { e.stopPropagation(); setRec(r); setNr({ done_date: todayStr(), notes: '', before: [], after: [] }) }}>
               📋 {tr('清潔紀錄', 'Records')} · {logs.filter(l => l.annual_id === r.id).length}
-              {logs.some(l => l.annual_id === r.id) && <small>{tr('最近 ', 'Last ')}{logs.find(l => l.annual_id === r.id).done_date}</small>}
+              {logs.some(l => l.annual_id === r.id) && <small>{tr('最近 ', 'Last ')}{dmy(logs.find(l => l.annual_id === r.id).done_date)}</small>}
             </button>
           </div>
         ))}
@@ -460,7 +460,7 @@ function Annual({ log, canEdit, who }) {
             {logs.filter(l => l.annual_id === rec.id).map(l => (
               <div className="pa-log pa-log-col" key={l.id}>
                 <div className="pa-log-row">
-                  <b>{l.done_date}</b>
+                  <b>{dmy(l.done_date)}</b>
                   <span>{l.by_name || '—'}{l.notes ? ' · ' + l.notes : ''}</span>
                   {canEdit && <button className="mini danger" onClick={() => delRec(l.id)}>{tr('刪除', 'Delete')}</button>}
                 </div>

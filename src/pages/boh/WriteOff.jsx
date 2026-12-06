@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
-import { todayStr } from '../../lib/dates'
+import { todayStr, dmy } from '../../lib/dates'
 import { ToolBar, ExportBtn } from '../../components/ui'
 import { ReportModal, ListReport } from '../../components/Reports'
 import { PhotoField, PhotoGrid } from '../../components/Photos'
@@ -139,7 +139,7 @@ export default function WriteOff({ edit, who }) {
           {recs.map(r => (
             <div className="pa-log pa-log-col" key={r.id}>
               <div className="pa-log-row">
-                <b>{r.rec_date}</b>
+                <b>{dmy(r.rec_date)}</b>
                 <span>{itemOf(r.item_id) ? nm(itemOf(r.item_id)) : r.item} · <b style={{ color: r.kind === '報損' ? '#b3342a' : r.kind === '丟失' ? '#6b7785' : '#245a9e' }}>{r.kind}</b> ×{r.qty}{r.reason ? ' · ' + r.reason : ''}{r.handler ? ' · 經手：' + r.handler : ''}</span>
                 {edit && <button className="mini danger" onClick={() => delRec(r)}>刪除</button>}
               </div>

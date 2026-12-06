@@ -4,7 +4,7 @@ import * as api from '../lib/api'
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { permsOf } from '../lib/accounts'
 import { SCORE_DIMS } from '../data/seedData'
-import { todayStr, addDaysStr } from '../lib/dates'
+import { todayStr, addDaysStr, dmy, dm } from '../lib/dates'
 import { toast } from '../lib/toast'
 import { PhotoGrid, PhotoField } from '../components/Photos'
 import Confirm from '../components/Confirm'
@@ -253,7 +253,7 @@ export default function Findings({ session }) {
         <div className="c-item fd-item" key={b.key} onClick={() => setView(b)}>
           <div className="fd-thumb">{b.photos[0] ? <img src={b.photos[0]} alt="" loading="lazy" /> : <span>📋</span>}{b.photos.length > 1 && <span className="fd-pn">{b.photos.length}</span>}</div>
           <div className="fd-main">
-            <div className="fd-top">{b.kind === 'good' && <span className="fd-goodmark">⭐</span>}<b>{shortName(attById[b.attendant_id])}</b>{b.room && <span className="fd-sub"> · {b.room}房</span>}<span className="fd-date">{b.date.slice(5).replace('-', '/')}</span></div>
+            <div className="fd-top">{b.kind === 'good' && <span className="fd-goodmark">⭐</span>}<b>{shortName(attById[b.attendant_id])}</b>{b.room && <span className="fd-sub"> · {b.room}房</span>}<span className="fd-date">{dm(b.date)}</span></div>
             <div className="fd-tags">{b.items.map(it => <span key={it.id} className={`fd-tag ${b.kind === 'good' ? 'good' : ''}`}>{(tagById[it.tag_id] || {}).name || it.tag}</span>)}</div>
             {b.note && <div className="fd-note">{b.note}</div>}
             {(b.inspector || b.time) && <div className="fd-by">{b.time ? `🕐 ${b.time}` : ''}{b.time && b.inspector ? ' · ' : ''}{b.inspector ? `抽查 ${b.inspector}` : ''}</div>}
@@ -322,7 +322,7 @@ export default function Findings({ session }) {
             <h2 style={{ marginBottom: 6 }}>{shortName(attById[warn.id])} 已有記錄</h2>
             <p style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 8 }}>此同事在系統中已經有 <b>{warn.n}</b> 筆記錄（近 {HIST_DAYS} 日），是否確定新增？</p>
             <div className="fd-warn-list">
-              {warn.recent.map((r, i) => <div key={i}><span className="fd-sub">{r.date.slice(5).replace('-', '/')}</span> {r.tags.join('、')}</div>)}
+              {warn.recent.map((r, i) => <div key={i}><span className="fd-sub">{dm(r.date)}</span> {r.tags.join('、')}</div>)}
             </div>
             <button className="btn" onClick={() => { setForm(f => ({ ...f, confirmedAtt: warn.id })); setWarn(null) }}>確定新增</button>
             <button className="btn ghost" onClick={() => { setForm(f => ({ ...f, attendant_id: '' })); setWarn(null) }}>返回</button>
@@ -346,7 +346,7 @@ export default function Findings({ session }) {
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setView(null) }}>
           <div className="sheet">
             <h2 style={{ marginBottom: 4 }}>{shortName(attById[view.attendant_id])}{view.room ? ` · ${view.room}房` : ''}</h2>
-            <p className="src-note">{view.date}{view.time ? ` ${view.time}` : ''}{view.inspector ? ` · 抽查：${view.inspector}` : ''}{view.edited_by ? ` · 最後編輯：${view.edited_by}` : ''}</p>
+            <p className="src-note">{dmy(view.date)}{view.time ? ` ${view.time}` : ''}{view.inspector ? ` · 抽查：${view.inspector}` : ''}{view.edited_by ? ` · 最後編輯：${view.edited_by}` : ''}</p>
             <PhotoGrid photos={view.photos} />
             {view.note && <div className="kv"><span className="k">補充</span><span className="v">{view.note}</span></div>}
             {view.items.map(it => {

@@ -4,7 +4,7 @@ import Icon from '../components/Icon'
 import { ToolBar, ToolBtn, ExportBtn } from '../components/ui'
 import { ReportModal, ListReport } from '../components/Reports'
 import { toast } from '../lib/toast'
-import { todayStr } from '../lib/dates'
+import { todayStr, dmy } from '../lib/dates'
 import { useBack, useCrumb } from '../lib/nav'
 import { itemLevel } from '../lib/accounts'
 import Confirm from '../components/Confirm'
@@ -38,8 +38,8 @@ const FLOORS = Array.from({ length: 10 }, (_, i) => i + 3)
 const nOf = (it, f) => (it.set ? it.set.length : it.only ? it.only(f) : 82)
 const ROOMS = (n, k, set) => (set ? set.map(x => String(n * 100 + x)) : Array.from({ length: k }, (_, i) => String(n * 100 + i + 1)))
 const T = 'deep_clean_records'
-const shortD = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '')
-const longD = d => (d ? `${d.slice(0, 4)}-${d.slice(5, 7)}-${d.slice(8, 10)}` : '')
+const shortD = d => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '')
+const longD = d => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '')
 const YR = String(new Date().getFullYear())   // 今年先係工作年度；之前年份只作參考（自動跟年份更新）
 // 圓環進度（中間顯示百分比）
 function Ring({ pct, color = 'var(--accent)', size = 46 }) {
@@ -98,7 +98,7 @@ export default function DeepClean({ session }) {
   }, [rows])
   if (!rows) return <div className="note">載入中…</div>
   const lastSys = rows.reduce((a, r) => ((r.source || '').startsWith('系統登記') && (r.created_at || '') > a ? r.created_at : a), '')
-  const asof = <p className="dcx-asof">資料更新日期：{BASE}（Excel 匯入）{lastSys ? ` · 系統最近登記：${lastSys.slice(0, 10)}` : ''}</p>
+  const asof = <p className="dcx-asof">資料更新日期：{dmy(BASE)}（Excel 匯入）{lastSys ? ` · 系統最近登記：${dmy(lastSys.slice(0, 10))}` : ''}</p>
   if (!yr) {
     const ys = [YR, String(+YR - 1)]
     return (
@@ -343,7 +343,7 @@ export default function DeepClean({ session }) {
               <b>{r}</b>
               <span>{l ? (shortD(l.done_on) || '備註') : sk ? '跳過' : on ? '✓' : '未做'}</span>
               {l && l.done_on && <small>{l.done_on.slice(0, 4)}</small>}
-              {p && <small className="dc-prev">上次 {p.done_on.slice(2, 4)}/{+p.done_on.slice(5, 7)}</small>}
+              {p && <small className="dc-prev">上次 {longD(p.done_on).slice(0, 6)}{p.done_on.slice(2, 4)}</small>}
             </button>
           )
         })}

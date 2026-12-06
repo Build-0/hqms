@@ -5,6 +5,7 @@ import Confirm from '../../components/Confirm'
 import { num, today } from './shared'
 import { SUP_FLOORS } from '../../lib/accounts'
 import { useCrumb, useBack } from '../../lib/nav'
+import { dmHm } from '../../lib/dates'
 
 // 客房物資領用單：跟紙單一樣——每個品牌一張清單（歐舒丹／LINE FRIENDS／葡京人／通用物資），再揀樓層。
 // 可一次填多個樓層：每層（及清單）的數量分開保留，最後一次提交，每層各成一張單。
@@ -16,7 +17,7 @@ const SEP = '｜'
 // 樓層所屬酒店：領通用物資時按樓層自動記在該酒店名下，毋須另行選擇
 const hotelOf = f => { const n = parseInt(f, 10); return n === 3 ? 'LINE FRIENDS' : n >= 4 && n <= 10 ? '葡京人' : n >= 11 && n <= 12 ? '歐舒丹' : '' }
 const newBatch = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 8))
-const fmtTime = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+const fmtTime = dmHm
 const fmt = n => Number(n).toLocaleString('en-US')
 
 // 樓層主管預設揀返自己負責嘅樓層
