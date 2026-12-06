@@ -1869,3 +1869,32 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .sheet.lr-read{display:flex;flex-direction:column;overflow:hidden}
 .sheet.lr-read .sheet-hd{position:static;flex-shrink:0}
 .lr-read-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* 化學品詳情：分段標題、資料格、字體加大 */
+.sheet.chem-pv{max-width:600px;padding:14px}
+.chem-pv .bh-item{padding:6px 12px 12px;gap:14px}
+.chem-pv .bh-name{font-size:20px;line-height:1.3}
+.chem-pv .bh-sub{font-size:14px}
+.chem-pv .bh-sn{font-size:32px;line-height:1.1}
+.chem-pv .bh-sl{font-size:13px}
+.pv-t,.chem-pv .bh-bt,.chem-pv .co-hd{margin:6px 12px 8px;padding-left:9px;border-left:4px solid var(--accent);font-size:15px;font-weight:800;color:var(--ink);line-height:1.2}
+.chem-pv .bh-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:0 12px 14px;font-size:14px}
+.chem-pv .bh-info div{display:flex;flex-direction:column;justify-content:flex-start;gap:3px;padding:10px 12px;background:var(--bg);border-radius:12px}
+.chem-pv .bh-info span{font-size:12.5px;color:var(--sub)}
+.chem-pv .bh-info b{font-size:16px;font-weight:700;color:var(--ink);line-height:1.35}
+.chem-pv .bh-batches{margin:0 12px 14px;padding:6px 12px 8px;background:none;border:1px solid var(--line);border-radius:12px}
+.chem-pv .bh-batches .bh-bt{margin:4px 0 6px}
+.chem-pv .bh-b{font-size:15px;padding:9px 0;border-top:1px solid var(--line)}
+.chem-pv .bh-b b{font-size:16px}
+.chem-pv .co-box{margin:0 12px 12px;padding:12px 0 0;border:none;border-top:2px solid var(--line);border-radius:0;background:none}
+.chem-pv .co-box .co-hd{margin:0 0 10px}
+.chem-pv .co-sec{font-size:14px;font-weight:800;color:var(--ink);margin:14px 0 8px}
+.chem-pv .co-last .co-sec{margin:0 0 8px;color:var(--accent)}
+.chem-pv .co-kv span{font-size:12.5px}
+.chem-pv .co-kv b{font-size:16px}
+.chem-pv .co-row{padding:11px 12px}
+.chem-pv .co-main b{font-size:15.5px}
+.chem-pv .co-main small{font-size:13.5px}
+.chem-pv .co-date{font-size:14px}
+.chem-pv .co-empty{font-size:14.5px}
+.chem-pv .bh-acts{padding:4px 12px 12px;gap:8px}
+.chem-pv .bh-acts .btn{padding:11px 0;font-size:14.5px}

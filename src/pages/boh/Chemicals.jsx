@@ -151,7 +151,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
 
       {pvP && (
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) setPv(null) }}>
-          <div className="sheet" style={{ padding: 12 }}>
+          <div className="sheet chem-pv">
             {(() => { const p = pvP; const bs = batchesOf(p.id); return (
                       <div className="c-item bh-card" key={p.id} style={!active(p) ? { opacity: .6 } : undefined}>
                         <div className="bh-item" style={{ cursor: 'default' }}>
@@ -166,6 +166,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                             {num(p.min_stock) > 0 && <div className="bh-sl">最低 {p.min_stock}</div>}
                           </div>
                         </div>
+                        <div className="pv-t">產品資料</div>
                         <div className="bh-info">
                           {p.applicable_zh && <div><span>適用範圍</span><b>{p.applicable_zh}</b></div>}
                           {p.dilution_zh && <div><span>兌水比例</span><b>{p.dilution_zh}</b></div>}
