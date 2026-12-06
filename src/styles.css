@@ -535,7 +535,10 @@ input,select,textarea{max-width:100%;min-width:0}
 input[type="date"],input[type="time"],input[type="month"]{-webkit-appearance:none;appearance:none;width:100%;min-width:0;max-width:100%;display:block;line-height:1.2;min-height:2.7em}
 /* iOS 的空白日期欄沒有內容高度，會比其他輸入框矮一截 */
 input[type="date"]::-webkit-date-and-time-value,input[type="time"]::-webkit-date-and-time-value,input[type="month"]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
-.sheet,.card,.c-item{max-width:100%}
+.card,.c-item{max-width:100%}
+/* 彈出視窗闊度：手機 420、電腦 560（之前被上面一行蓋過，電腦版變成全闊） */
+.sheet{max-width:min(100%,420px)}
+@media (min-width:760px){.sheet{max-width:min(100%,560px)}}
 
 /* ── 加入主畫面（全螢幕）時避開手機頂部狀態列（時間、電量）與底部橫條 ── */
 header{padding-top:calc(14px + env(safe-area-inset-top, 0px))}
