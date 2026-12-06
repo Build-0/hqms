@@ -1914,3 +1914,4 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
   .chem-pv .bh-item{padding-left:0;padding-right:0}
   .chem-pv .bh-acts{padding-left:0;padding-right:0;margin-top:6px}
 }
+@media (min-width:820px){.chem-pv .bh-acts{grid-template-columns:repeat(2,1fr);margin-top:8px}}

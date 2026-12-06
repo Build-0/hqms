@@ -191,8 +191,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                             })}
                           </div>
                         )}
-                        </div><div className="pv-col"><ChemOrders product={p} edit={edit} /></div></div>
-                        {edit && (
+                                                {edit && (
                           <div className="bh-acts">
                             <button className="btn ghost" onClick={() => setRecv({ p, qty: '', expiry: '', date: today(), note: '' })}>＋ 進貨</button>
                             <button className="btn ghost" onClick={() => setCount({ p, actual: '', note: '' })}>盤點</button>
@@ -200,6 +199,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                             <button className="btn ghost" onClick={() => toggle(p)}>{active(p) ? '停用' : '啟用'}</button>
                           </div>
                         )}
+</div><div className="pv-col"><ChemOrders product={p} edit={edit} /></div></div>
                       </div>
     
             ) })()}
