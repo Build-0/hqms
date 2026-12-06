@@ -21,7 +21,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
   const [mgr, setMgr] = useState(false)
   const [binView, setBinView] = useState(false)   // 分佈頁：false 或分類名（垃圾桶／洗手液器）
   const [fromBin, setFromBin] = useState(false)
-  const [tab, setTab] = useState('info')   // 編輯頁分頁：info 工具資料／po 採購紀錄
+  const [tab, setTab] = useState('info')   // 編輯頁分頁：info 工具資料／po 購買紀錄
   const tools = d.tools
   const img = useImages('tools', tools.map(t => t.id))
   const po = useLastOrder('tool_orders', 'tool_id', !form)
@@ -82,7 +82,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
   const binOnly = groups.length > 0 && groups.every(g => DIST.includes(g.c))   // 只匯出垃圾桶：用「使用中／倉／停用／合共」
   if (reg) reg.current = () => ({
     title: '清潔工具',
-    filterText: [fk === 'po' ? '有採購紀錄' : fk === 'nopo' ? '沒有採購紀錄' : fk === 'low' ? '需補貨' : fk === 'off' ? '停用' : fk === 'on' ? '啟用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部工具',
+    filterText: [fk === 'po' ? '有購買紀錄' : fk === 'nopo' ? '沒有購買紀錄' : fk === 'low' ? '需補貨' : fk === 'off' ? '停用' : fk === 'on' ? '啟用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部工具',
     cols: binOnly ? ['名稱', '使用中', '倉', '停用', '合共'] : ['名稱', '庫存', '在用', '最低', '狀態'],
     groups: groups.map(g => ({
       name: g.c,
@@ -106,8 +106,8 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
           <option value="all">{`全部 ${tools.length}`}</option>
           {lowN > 0 && <option value="low">{`🛒 需補貨 ${lowN}`}</option>}
           {offN > 0 && <option value="off">{`停用 ${offN}`}</option>}
-          {poN > 0 && <option value="po">{`🧾 有採購紀錄 ${poN}`}</option>}
-          {poN > 0 && <option value="nopo">{`沒有採購紀錄 ${tools.length - poN}`}</option>}
+          {poN > 0 && <option value="po">{`🧾 有購買紀錄 ${poN}`}</option>}
+          {poN > 0 && <option value="nopo">{`沒有購買紀錄 ${tools.length - poN}`}</option>}
         </select>
         <select className="df-sel" value={ck} onChange={e => setCk(e.target.value)}>
           <option value="">所有分類</option>
@@ -136,7 +136,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
                 {isBin(t) && !embedded
                   ? <span className="sq-n">{binSum(t, 'use')}<small>使用中</small><small>倉 {binSum(t, 'store')} ・ 停 {binSum(t, 'off')}</small></span>
                   : <span className={`sq-n ${low(t) ? 'low' : ''}`}>{t.stock}<small>{t.status === '停用' ? '停用' : low(t) ? '需補貨' : '庫存'}</small></span>}
-                {po.has(t.id) && <span className="sq-po">採購 {po.get(t.id)}</span>}
+                {po.has(t.id) && <span className="sq-po">購買 {po.get(t.id)}</span>}
               </button>
             ))}
           </div>}
@@ -148,7 +148,7 @@ export default function Tools({ d, edit, reload, reg, init, embedded }) {
         <div className="modal" onClick={e => { if (e.target === e.currentTarget) closeForm() }}>
           <div className={form.id ? 'sheet sheet-tabs' : 'sheet'}>
             <h2>{form.id ? '編輯工具' : '新增工具'}</h2>
-            {form.id && <div className="seg po-seg">{[['info', '工具資料'], ['po', '🛒 採購紀錄']].map(([v, t]) => <button type="button" key={v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{t}</button>)}</div>}
+            {form.id && <div className="seg po-seg">{[['info', '工具資料'], ['po', '🛒 購買紀錄']].map(([v, t]) => <button type="button" key={v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{t}</button>)}</div>}
             {tab === 'po' && form.id ? <>
               <p className="po-name">{form.name}</p>
               <ToolOrders tool={form} edit={edit} />

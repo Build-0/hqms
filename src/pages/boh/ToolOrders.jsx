@@ -5,7 +5,7 @@ import { toast } from '../../lib/toast'
 import { today } from './shared'
 import { dmy } from '../../lib/dates'
 
-// 工具嘅採購紀錄（PO）：PO 資料由 Excel 匯入，到貨日期同單價人手補
+// 工具嘅購買紀錄（PO）：PO 資料由 Excel 匯入，到貨日期同單價人手補
 const money = n => (n == null || n === '' ? '' : Number(n).toLocaleString())
 const dTxt = d => (d ? dmy(d) : '—')
 const EMPTY = { id: null, order_date: '', po_no: '', vendor: '', item_code: '', description: '', qty: '', unit: '', delivery_date: '', price: '', notes: '' }
@@ -14,13 +14,13 @@ export default function ToolOrders({ tool, edit }) {
   const [ord, setOrd] = useState(null)
   const [fo, setFo] = useState(null)
   const [all, setAll] = useState(false)
-  const load = () => api.dbSelect('tool_orders', { eq: { tool_id: tool.id }, order: 'order_date', asc: false }).then(setOrd).catch(ex => { toast('讀取採購紀錄失敗：' + ex.message); setOrd([]) })
+  const load = () => api.dbSelect('tool_orders', { eq: { tool_id: tool.id }, order: 'order_date', asc: false }).then(setOrd).catch(ex => { toast('讀取購買紀錄失敗：' + ex.message); setOrd([]) })
   useEffect(() => { setOrd(null); setAll(false); load() }, [tool.id])
   if (!ord) return <p className="src-note">載入中…</p>
 
   const vendors = [...new Set(ord.map(o => o.vendor).filter(Boolean))]
   async function save() {
-    if (!fo.order_date) return toast('請填下單日期')
+    if (!fo.order_date) return toast('請填購買日期')
     const num = v => (v === '' || v == null ? null : Number(String(v).replace(/,/g, '')))
     const row = { tool_id: tool.id, order_date: fo.order_date, po_no: fo.po_no.trim(), vendor: fo.vendor.trim(), item_code: fo.item_code.trim(), description: fo.description.trim(), qty: num(fo.qty), unit: fo.unit.trim(), delivery_date: fo.delivery_date || null, price: num(fo.price), notes: fo.notes.trim() }
     if (Number.isNaN(row.qty) || Number.isNaN(row.price)) return toast('數量與單價必須是數字')
@@ -30,7 +30,7 @@ export default function ToolOrders({ tool, edit }) {
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function del() {
-    if (!window.confirm('刪除此採購紀錄？')) return
+    if (!window.confirm('刪除此購買紀錄？')) return
     try { await api.dbDelete('tool_orders', fo.id); toast('已刪除'); setFo(null); load() } catch (ex) { toast('刪除失敗：' + ex.message) }
   }
   const openOrd = o => setFo(Object.fromEntries(Object.keys(EMPTY).map(k => [k, o[k] ?? ''])))
@@ -44,8 +44,8 @@ export default function ToolOrders({ tool, edit }) {
 
   return (
     <div className="po-box">
-      {edit && <button type="button" className="co-btn pri po-add" onClick={newOrd}>＋ 記錄下單</button>}
-      {ord.length === 0 && <div className="co-empty">尚無採購紀錄</div>}
+      {edit && <button type="button" className="co-btn pri po-add" onClick={newOrd}>＋ 記錄購買</button>}
+      {ord.length === 0 && <div className="co-empty">尚無購買紀錄</div>}
       {shown.map(o => (
         <button type="button" key={o.id} className="po-card" disabled={!edit} onClick={() => openOrd(o)}>
           <span className="po-top"><b>{dTxt(o.order_date)}</b><i>{o.po_no || '未記 PO'}</i><em>{o.qty != null ? money(o.qty) + (o.unit ? ' ' + o.unit : '') : '—'}</em></span>
@@ -64,13 +64,13 @@ export default function ToolOrders({ tool, edit }) {
       {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>
           <div className="sheet">
-            <h2>{fo.id ? '修改採購紀錄' : '記錄下單'}：{tool.name}</h2>
+            <h2>{fo.id ? '修改購買紀錄' : '記錄購買'}：{tool.name}</h2>
             <div className="bh-row2">
               <div className="f-row"><label>到貨日期</label><input type="date" value={fo.delivery_date} onChange={set('delivery_date')} /></div>
               <div className="f-row"><label>單價（MOP）</label><input inputMode="decimal" value={fo.price} onChange={set('price')} /></div>
             </div>
             <div className="bh-row2">
-              <div className="f-row"><label>下單日期 *</label><input type="date" value={fo.order_date} onChange={set('order_date')} /></div>
+              <div className="f-row"><label>購買日期 *</label><input type="date" value={fo.order_date} onChange={set('order_date')} /></div>
               <div className="f-row"><label>PO 編號</label><input value={fo.po_no} onChange={set('po_no')} /></div>
             </div>
             <div className="f-row"><label>供應商</label><input list="po-ven" value={fo.vendor} onChange={set('vendor')} />

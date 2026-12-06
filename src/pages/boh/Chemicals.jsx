@@ -90,7 +90,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
 
   if (reg) reg.current = () => ({
     title: '清潔劑',
-    filterText: [fk === 'po' ? '有採購紀錄' : fk === 'nopo' ? '沒有採購紀錄' : fk === 'low' ? '需補貨' : fk === 'exp' ? '臨期' : fk === 'off' ? '停用' : '', ck && (d.cats.find(c => String(c.id) === String(ck)) || {}).name_zh, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
+    filterText: [fk === 'po' ? '有購買紀錄' : fk === 'nopo' ? '沒有購買紀錄' : fk === 'low' ? '需補貨' : fk === 'exp' ? '臨期' : fk === 'off' ? '停用' : '', ck && (d.cats.find(c => String(c.id) === String(ck)) || {}).name_zh, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
     cols: ['名稱', '庫存', '最低', '最近到期', '狀態'],
     groups: groups.map(g => ({
       name: `${g.c.icon || ''} ${g.c.name_zh}`,
@@ -120,8 +120,8 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
               {lowN > 0 && <option value="low">{`🛒 補貨 ${lowN}`}</option>}
               {expSet.size > 0 && <option value="exp">{`⚠ 臨期 ${expSet.size}`}</option>}
               {offN > 0 && <option value="off">{`停用 ${offN}`}</option>}
-              {poN > 0 && <option value="po">{`🧾 有採購紀錄 ${poN}`}</option>}
-              {poN > 0 && <option value="nopo">{`沒有採購紀錄 ${d.products.filter(active).length - poN}`}</option>}
+              {poN > 0 && <option value="po">{`🧾 有購買紀錄 ${poN}`}</option>}
+              {poN > 0 && <option value="nopo">{`沒有購買紀錄 ${d.products.filter(active).length - poN}`}</option>}
             </select>
             <select className="df-sel" value={ck} onChange={e => setCk(e.target.value)}>
               <option value="">所有分類</option>
@@ -139,7 +139,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                     <Thumb src={img(p.id)} fallback="🧴" size={64} />
                     <span className="sq-name">{p.name_zh}</span>
                     <span className={`sq-n ${low(p) ? 'low' : ''}`}>{p.stock}<small>{!active(p) ? '停用' : low(p) ? '需補貨' : '庫存'}</small></span>
-                    {po.has(p.id) && <span className="sq-po">採購 {po.get(p.id)}</span>}
+                    {po.has(p.id) && <span className="sq-po">購買 {po.get(p.id)}</span>}
                   </button>
                 ))}
               </div>

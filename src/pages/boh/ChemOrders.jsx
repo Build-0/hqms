@@ -5,7 +5,7 @@ import { toast } from '../../lib/toast'
 import { today } from './shared'
 import { dmy } from '../../lib/dates'
 
-// 清潔劑：供應商＋item code 清單，同每次下單紀錄（上次下單日期／數量／供應商／item code）
+// 清潔劑：供應商＋item code 清單，同每次購買紀錄（上次購買日期／數量／供應商／item code）
 const money = n => (n == null || n === '' ? '' : Number(n).toLocaleString())
 const dTxt = d => (d ? dmy(d) : '—')
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('已複製 ' + t) } catch { toast('複製失敗，請手動抄：' + t) } }
@@ -22,7 +22,7 @@ export default function ChemOrders({ product, edit }) {
     api.dbSelect('product_orders', { eq: { product_id: pid }, order: 'order_date', asc: false }).then(setOrd).catch(() => setOrd([]))
   }
   useEffect(() => { setSup(null); setOrd(null); setAll(false); load() }, [pid])
-  if (!sup || !ord) return <div className="bh-batches"><div className="bh-bt">🛒 採購資料</div><p className="src-note">載入中…</p></div>
+  if (!sup || !ord) return <div className="bh-batches"><div className="bh-bt">🛒 購買資料</div><p className="src-note">載入中…</p></div>
 
   const last = [...ord].sort((a, b) => String(b.order_date).localeCompare(String(a.order_date)) || String(b.created_at).localeCompare(String(a.created_at)))[0]
   const lastTxt = last ? `${dTxt(last.order_date)} ｜ ${last.qty != null ? money(last.qty) + (last.unit ? ' ' + last.unit : '') : '—'} ｜ ${last.supplier || '未記供應商'}${last.item_code ? ' ｜ ' + last.item_code : ''}${last.po_no ? ' ｜ ' + last.po_no : ''}` : null
@@ -37,11 +37,11 @@ export default function ChemOrders({ product, edit }) {
     } catch (ex) { toast('儲存失敗：' + ex.message) }
   }
   async function delSup() {
-    if (!window.confirm('刪除此供應商？（已記錄的下單紀錄不受影響）')) return
+    if (!window.confirm('刪除此供應商？（已記錄的購買紀錄不受影響）')) return
     try { await api.dbDelete('product_suppliers', fs.id); toast('已刪除'); setFs(null); load() } catch (ex) { toast(ex.message) }
   }
   async function saveOrd() {
-    if (!fo.order_date) return toast('請填下單日期')
+    if (!fo.order_date) return toast('請填購買日期')
     const row = { product_id: pid, order_date: fo.order_date, qty: fo.qty === '' ? null : Number(fo.qty), unit: fo.unit.trim(), supplier: fo.supplier.trim(), item_code: fo.item_code.trim(), po_no: fo.po_no.trim(), delivery_date: fo.delivery_date || null, description: fo.description.trim(), price: fo.price === '' ? null : Number(fo.price), notes: fo.notes.trim() }
     if ((row.qty != null && Number.isNaN(row.qty)) || (row.price != null && Number.isNaN(row.price))) return toast('數量與單價必須是數字')
     try {
@@ -63,13 +63,13 @@ export default function ChemOrders({ product, edit }) {
   }
   const rest = last ? ord.filter(o => o.id !== last.id) : ord      // 最近一次已喺「最近一次購買」顯示，下面只列較早嘅
   const shown = all ? rest : rest.slice(0, 5)
-  const lastCode = last ? (last.item_code || (sup.find(x => x.supplier === last.supplier) || {}).item_code || '') : ''   // 下單時冇填編號就用供應商清單入面嘅
+  const lastCode = last ? (last.item_code || (sup.find(x => x.supplier === last.supplier) || {}).item_code || '') : ''   // 購買時冇填編號就用供應商清單入面嘅
   const supTxt = o => (o.supplier ? (sup.length === 1 && sup[0].supplier === o.supplier ? '' : o.supplier) : '未記供應商')   // 只得一個供應商時唔重複寫名
 
   const kv = (k, v, wide) => <div className={'co-kv' + (wide ? ' wide' : '')}><span>{k}</span><b>{v || '—'}</b></div>
   return (
     <div className="co-box">
-      <div className="co-hd">🛒 採購資料</div>
+      <div className="co-hd">🛒 購買資料</div>
       <div className={'co-last' + (last ? '' : ' none')}>
         <div className="co-sec">最近一次購買{edit && last && <button className="co-edit" style={{ float: 'right', margin: '-6px 0 0' }} onClick={() => setFo({ ...last, qty: last.qty ?? '', price: last.price ?? '', delivery_date: last.delivery_date || '', description: last.description || '' })} aria-label="修改">✎</button>}</div>
         {last ? (
@@ -140,7 +140,7 @@ export default function ChemOrders({ product, edit }) {
           <div className="sheet">
             <h2>{fo.id ? '修改購買紀錄' : '記錄購買'}：{product.name_zh}</h2>
             <div className="bh-row2">
-              <div className="f-row"><label>下單日期 *</label><input type="date" value={fo.order_date} onChange={e => setFo({ ...fo, order_date: e.target.value })} /></div>
+              <div className="f-row"><label>購買日期 *</label><input type="date" value={fo.order_date} onChange={e => setFo({ ...fo, order_date: e.target.value })} /></div>
               <div className="f-row"><label>數量</label><input inputMode="decimal" value={fo.qty} onChange={e => setFo({ ...fo, qty: e.target.value })} autoFocus /></div>
             </div>
             <div className="f-row"><label>供應商</label><input list="co-sup2" value={fo.supplier} onChange={e => pickSup(e.target.value)} placeholder="選擇或自行輸入" />
