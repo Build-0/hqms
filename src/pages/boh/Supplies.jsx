@@ -12,7 +12,7 @@ import { dmy, dmHm } from '../../lib/dates'
 
 const EMPTY = { name: '', name_en: '', code: '', unit_price: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', currency: 'MOP', brand: '', item_type: '', hotel: '', photos: [] }
 const CURRENCIES = ['MOP', 'HKD', 'USD']
-const ITEM_TYPES = ['額外用品', '印刷類', '房間物品', '兒童用品']
+const ITEM_TYPES = ['房間物品', '額外用品', '印刷類', '兒童用品']
 const HOTELS = ['H1', 'H2', 'H3', 'ALL']
 const PHOTO_COLS = ['image', 'image2', 'image3']
 const loadPhotos = async id => { const [r] = await api.dbSelectIn('supplies', ['id', ...PHOTO_COLS].join(','), [id]); return PHOTO_COLS.map(c => (r || {})[c]).filter(Boolean) }
