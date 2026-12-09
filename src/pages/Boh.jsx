@@ -24,7 +24,7 @@ const COLS = {
   vacuums: 'id,model,brand,floor_code,status,notes,sort_order,label,serial',
   tools: 'id,name,stock,status,notes,sort_order,category,in_use,min_stock',
   equipment: 'id,type,model,brand,floor_code,status,notes,sort_order,label,serial,accessories',
-  supplies: 'id,name,name_en,code,unit_price,category,unit,stock,min_stock,status,supplier,notes,sort_order',
+  supplies: 'id,name,name_en,code,unit_price,category,unit,stock,min_stock,status,supplier,notes,sort_order,currency,brand,item_type,hotel',
 }
 const TABS = [['chem', '清潔劑', 'drop', '#2f8f9d'], ['tool', '清潔工具', 'wrench', '#b5603a'], ['vac', '吸塵機', 'clean', '#54808c'], ['eq', '設備', 'gear', '#7a6a4f'], ['sup', '客房物資消耗品', 'box', '#8a5fa8'], ['rs', '房間可售物品', 'tag', '#2f8f9d'], ['fa', '固定資產', 'bed', '#4a6fa5'], ['wo', '報銷與遺失管理', 'search', '#c0564f']]
 // 入口分組（組內次序跟「自訂卡片排序」）

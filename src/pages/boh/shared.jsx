@@ -82,6 +82,36 @@ export function ImageField({ value, onChange, fallback }) {
   )
 }
 
+// 多張相片（預設最多 3 張）：第一張作列表縮圖
+export function MultiImageField({ value, onChange, max = 3 }) {
+  const inp = useRef()
+  const [busy, setBusy] = useState(false)
+  async function pick(e) {
+    const files = [...e.target.files].slice(0, max - value.length); e.target.value = ''
+    if (!files.length) return
+    setBusy(true)
+    const added = []
+    for (const f of files) { try { added.push((await compressImage(f, 900, 0.7)).dataUrl) } catch (ex) { toast(ex.message) } }
+    if (added.length) onChange([...value, ...added].slice(0, max))
+    setBusy(false)
+  }
+  return (
+    <div className="f-row">
+      <label>相片（{value.length}／{max}）</label>
+      <div className="sup-pics">
+        {value.map((src, i) => (
+          <div key={i}>
+            <Thumb src={src} size={90} zoom />
+            <button type="button" className="linky" onClick={() => onChange(value.filter((_, k) => k !== i))}>移除</button>
+          </div>
+        ))}
+        {value.length < max && <button type="button" className="sup-pic-add" onClick={() => inp.current.click()} disabled={busy}>{busy ? '處理中…' : '＋ 加相片'}</button>}
+        <input ref={inp} type="file" accept="image/*" multiple hidden onChange={pick} />
+      </div>
+    </div>
+  )
+}
+
 export const num = v => (v === '' || v == null ? 0 : parseInt(v, 10) || 0)
 // 以裝置本地時間計算日期（用 UTC 的話，澳門凌晨至早上 8 時會變成前一天）
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }

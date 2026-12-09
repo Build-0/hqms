@@ -1918,3 +1918,11 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
   .chem-pv .bh-acts{padding-left:0;padding-right:0;margin-top:6px}
 }
 @media (min-width:820px){.chem-pv .bh-acts{grid-template-columns:repeat(2,1fr);margin-top:8px}}
+
+/* 物資：貨幣＋單價、多張相片 */
+.f-row .sup-price{display:flex;gap:6px}
+.f-row .sup-price select{width:84px;flex:none;padding-left:8px;padding-right:4px}
+.f-row .sup-price input{flex:1;min-width:0}
+.sup-pics{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:4px 0}
+.sup-pics>div:not(.bh-thumb){display:flex;flex-direction:column;align-items:center;gap:2px}
+.sup-pic-add{width:90px;height:90px;border:1.5px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--sub);font:inherit;font-size:13px;font-weight:700;cursor:pointer}

@@ -7,16 +7,50 @@ import Icon from '../../components/Icon'
 import { ReportModal, ListReport } from '../../components/Reports'
 import SupplyReq, { floorOf } from './SupplyReq'
 import SupplySort from './SupplySort'
-import { Thumb, ImageField, useImages, setCachedImage, num, today } from './shared'
+import { Thumb, MultiImageField, useImages, setCachedImage, num, today } from './shared'
 import { dmy, dmHm } from '../../lib/dates'
 
-const EMPTY = { name: '', name_en: '', code: '', unit_price: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', image: '' }
+const EMPTY = { name: '', name_en: '', code: '', unit_price: '', category: '', unit: '件', stock: 0, min_stock: 0, status: '啟用', supplier: '', notes: '', currency: 'MOP', brand: '', item_type: '', hotel: '', photos: [] }
+const CURRENCIES = ['MOP', 'HKD', 'USD']
+const ITEM_TYPES = ['額外用品', '印刷類', '房間物品', '兒童用品']
+const HOTELS = ['H1', 'H2', 'H3', 'ALL']
+const PHOTO_COLS = ['image', 'image2', 'image3']
+const loadPhotos = async id => { const [r] = await api.dbSelectIn('supplies', ['id', ...PHOTO_COLS].join(','), [id]); return PHOTO_COLS.map(c => (r || {})[c]).filter(Boolean) }
+const photoCols = list => Object.fromEntries(PHOTO_COLS.map((c, i) => [c, list[i] || null]))
+const priceText = (v, cur) => (v == null ? '—' : [cur, fmtMoney(v)].filter(Boolean).join(' '))
 export const ASSET = '固定資產'   // 此分類獨立成「固定資產」頁，不在消耗品頁顯示
 const KIND = { in: ['進貨', '#2e7d32'], out: ['出貨', '#c62828'], adj: ['盤點／調整', '#7a6a4f'] }
 const money = v => (v === '' || v == null ? null : parseFloat(v) || 0)
 // 登記時間（裝置本地時間）
 const when = dmHm
 const fmtMoney = v => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }))
+
+function PriceField({ label, price, currency, onPrice, onCurrency }) {
+  return (
+    <div className="f-row"><label>{label}</label>
+      <div className="sup-price">
+        <select value={currency || 'MOP'} onChange={e => onCurrency(e.target.value)} aria-label="貨幣">{CURRENCIES.map(c => <option key={c}>{c}</option>)}</select>
+        <input type="number" inputMode="decimal" value={price} onChange={e => onPrice(e.target.value)} />
+      </div>
+    </div>
+  )
+}
+// 牌子、用品類別、適用酒店：物資表單與進貨表單共用
+function ItemFields({ v, set }) {
+  return (
+    <>
+      <div className="f-row"><label>牌子</label><input value={v.brand || ''} onChange={e => set({ brand: e.target.value })} /></div>
+      <div className="bh-row2">
+        <div className="f-row"><label>用品類別</label>
+          <select value={v.item_type || ''} onChange={e => set({ item_type: e.target.value })}><option value="">（未選）</option>{ITEM_TYPES.map(c => <option key={c}>{c}</option>)}</select>
+        </div>
+        <div className="f-row"><label>適用酒店</label>
+          <select value={v.hotel || ''} onChange={e => set({ hotel: e.target.value })}><option value="">（未選）</option>{HOTELS.map(c => <option key={c}>{c}</option>)}</select>
+        </div>
+      </div>
+    </>
+  )
+}
 
 // 客房物資消耗品：進貨（日期、數量、供應商、單價、單號）、領用、盤點；庫存由異動記錄自動計算
 export default function Supplies({ d, edit, reload, reg, who, req, scope, onExport }) {
@@ -28,7 +62,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   const [ck, setCk] = useState('')
   const [pv, setPv] = useState(null)                // 開緊邊個物資嘅詳情
   const [form, setForm] = useState(null)
-  const [orig, setOrig] = useState('')
+  const [pics, setPics] = useState([])              // 詳情頁相片（最多 3 張）
   const [rec, setRec] = useState(null)              // 進貨／領用／盤點視窗
   const [mv, setMv] = useState(null)                // 全部異動記錄
   const [delMv, setDelMv] = useState(null)
@@ -40,6 +74,13 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   const img = useImages('supplies', list.map(s => s.id))
   const loadMv = () => api.dbSelect('supply_moves', { order: 'happened_on', asc: false }).then(setMv).catch(ex => { toast('讀取記錄失敗：' + ex.message); setMv(prev => prev || []) })
   useEffect(() => { loadMv() }, [])
+  useEffect(() => {
+    setPics([])
+    if (!pv) return
+    let dead = false
+    loadPhotos(pv).then(p => { if (!dead) setPics(p) }).catch(() => {})
+    return () => { dead = true }
+  }, [pv, d.supplies])
   useBack(sub === 'log' || sub === 'req', () => setSub('list'), 2)
   useCrumb(sub === 'log' ? '進出貨記錄' : '', 2)
 
@@ -57,7 +98,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
     if (fk === 'off' ? active(s) : (fk !== 'low' && !active(s))) return false
     if (ck && s.category !== ck) return false
     const t = q.trim().toLowerCase()
-    return !t || [s.name, s.name_en, s.code, s.category, s.supplier, s.notes].join(' ').toLowerCase().includes(t)
+    return !t || [s.name, s.name_en, s.code, s.category, s.supplier, s.notes, s.brand, s.item_type, s.hotel].join(' ').toLowerCase().includes(t)
   })
   const allCats = [...d.supplyCats.map(c => c.name), ...new Set(d.supplies.map(s => s.category).filter(c => c && !d.supplyCats.some(x => x.name === c)))]
   const catNames = asset ? [ASSET] : allCats.filter(c => c !== ASSET)
@@ -65,20 +106,31 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
   const noCat = shown.filter(s => !s.category || !catNames.includes(s.category))
   if (noCat.length) groups.push({ c: '（未分類）', items: noCat })
 
-  function open(s) {
-    const image = s ? img(s.id) || '' : ''
-    setOrig(image)
-    setForm(s ? { ...s, unit_price: s.unit_price ?? '', image } : { ...EMPTY, category: catNames[0] || '' })
+  // 相片另外讀取；讀不到就不開表單，避免儲存時把原有相片清掉
+  async function open(s) {
+    if (!s) { setForm({ ...EMPTY, category: catNames[0] || '' }); return }
+    try {
+      const photos = await loadPhotos(s.id)
+      setForm({ ...s, unit_price: s.unit_price ?? '', photos, origPhotos: photos })
+    } catch (ex) { toast('讀取相片失敗：' + ex.message) }
   }
+  async function openIn(s) {
+    try {
+      const photos = await loadPhotos(s.id)
+      setRec({ s, kind: 'in', qty: '', date: today(), supplier: s.supplier || '', price: '', currency: s.currency || 'MOP', invoice: '', note: '', brand: s.brand || '', item_type: s.item_type || '', hotel: s.hotel || '', photos, origPhotos: photos })
+    } catch (ex) { toast('讀取相片失敗：' + ex.message) }
+  }
+  const samePhotos = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
   async function save() {
     if (!form.name.trim()) { toast('請填物資名稱'); return }
-    const row = { name: form.name.trim(), name_en: (form.name_en || '').trim(), code: (form.code || '').trim(), unit_price: money(form.unit_price), category: form.category || '其他', unit: (form.unit || '').trim() || '件', min_stock: num(form.min_stock), status: form.status, supplier: (form.supplier || '').trim(), notes: (form.notes || '').trim() }
+    const row = { name: form.name.trim(), name_en: (form.name_en || '').trim(), code: (form.code || '').trim(), unit_price: money(form.unit_price), category: form.category || '其他', unit: (form.unit || '').trim() || '件', min_stock: num(form.min_stock), status: form.status, supplier: (form.supplier || '').trim(), notes: (form.notes || '').trim(), currency: form.currency || 'MOP', brand: (form.brand || '').trim(), item_type: form.item_type || '', hotel: form.hotel || '' }
     try {
-      if (form.image !== orig) row.image = form.image || null
-      if (form.id) { await api.dbUpdate('supplies', form.id, row); if (form.image !== orig) setCachedImage('supplies', form.id, form.image) }
+      const changed = !form.id || !samePhotos(form.photos, form.origPhotos || [])
+      if (changed) Object.assign(row, photoCols(form.photos))
+      if (form.id) { await api.dbUpdate('supplies', form.id, row); if (changed) setCachedImage('supplies', form.id, form.photos[0]) }
       else {
-        const r = await api.dbInsert('supplies', { ...row, sort_order: Math.max(0, ...d.supplies.filter(s => s.category === row.category).map(s => s.sort_order || 0)) + 1, image: form.image || null })
-        setCachedImage('supplies', r.id, form.image)
+        const r = await api.dbInsert('supplies', { ...row, sort_order: Math.max(0, ...d.supplies.filter(s => s.category === row.category).map(s => s.sort_order || 0)) + 1 })
+        setCachedImage('supplies', r.id, form.photos[0])
         if (num(form.stock) > 0) await api.dbInsert('supply_moves', { supply_id: r.id, kind: 'adj', qty: num(form.stock), happened_on: today(), note: '期初庫存', by_name: who || '' })
       }
       toast('已儲存'); setForm(null); reload(); loadMv()
@@ -98,7 +150,20 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
       } else {
         if (qty <= 0) { toast('請填數量'); return }
         if (r.kind === 'out' && qty > num(s.stock)) { toast(`庫存僅有 ${s.stock}，不足以領用 ${qty}`); return }
-        await api.dbInsert('supply_moves', { supply_id: s.id, kind: r.kind, qty, happened_on: r.date || today(), supplier: r.kind === 'in' ? (r.supplier || '').trim() : '', unit_price: r.kind === 'in' ? money(r.price) : null, invoice_no: r.kind === 'in' ? (r.invoice || '').trim() : '', note: (r.note || '').trim(), by_name: who || '' })
+        await api.dbInsert('supply_moves', { supply_id: s.id, kind: r.kind, qty, happened_on: r.date || today(), supplier: r.kind === 'in' ? (r.supplier || '').trim() : '', unit_price: r.kind === 'in' ? money(r.price) : null, currency: r.kind === 'in' && money(r.price) != null ? r.currency : '', invoice_no: r.kind === 'in' ? (r.invoice || '').trim() : '', note: (r.note || '').trim(), by_name: who || '' })
+        // 進貨時一併更新物資資料（只寫有改動的欄位）
+        if (r.kind === 'in') {
+          const row = {}
+          if (r.brand.trim() !== (s.brand || '')) row.brand = r.brand.trim()
+          if (r.item_type !== (s.item_type || '')) row.item_type = r.item_type
+          if (r.hotel !== (s.hotel || '')) row.hotel = r.hotel
+          const changed = !samePhotos(r.photos, r.origPhotos)
+          if (changed) Object.assign(row, photoCols(r.photos))
+          if (Object.keys(row).length) {
+            try { await api.dbUpdate('supplies', s.id, row); if (changed) setCachedImage('supplies', s.id, r.photos[0]) }
+            catch (ex) { toast('進貨已記錄，但物資資料更新失敗：' + ex.message); setRec(null); reload(); loadMv(); return }
+          }
+        }
       }
       toast(r.kind === 'in' ? '已進貨' : r.kind === 'out' ? '已記錄領用' : '已盤點'); setRec(null); reload(); loadMv()
     } catch (ex) { toast('儲存失敗：' + ex.message) }
@@ -118,13 +183,13 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
     title: lk === 'in' ? '進貨記錄' : lk === 'out' ? '出貨記錄' : '進出貨記錄',
     filterText: lq.trim() ? `搜尋「${lq.trim()}」` : '全部',
     cols: ['日期', '物資', '類別', '數量', '供應商', '單價', '單號／備註', '登記人', '登記時間'],
-    groups: [{ name: lk === 'in' ? '進貨' : lk === 'out' ? '出貨' : '進出貨', rows: logRows.map(m => ({ cells: [m.happened_on, nameOf(m.supply_id), (list.find(s => s.id === m.supply_id) || {}).category || '—', (m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : '') + m.qty, m.supplier || '—', fmtMoney(m.unit_price), [m.invoice_no, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　') || '—', m.by_name || '—', when(m.created_at) || '—'], cls: ['', '', '', '', '', '', '', '', ''] })) }],
+    groups: [{ name: lk === 'in' ? '進貨' : lk === 'out' ? '出貨' : '進出貨', rows: logRows.map(m => ({ cells: [m.happened_on, nameOf(m.supply_id), (list.find(s => s.id === m.supply_id) || {}).category || '—', (m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : '') + m.qty, m.supplier || '—', priceText(m.unit_price, m.currency), [m.invoice_no, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　') || '—', m.by_name || '—', when(m.created_at) || '—'], cls: ['', '', '', '', '', '', '', '', ''] })) }],
   })
   if (reg) reg.current = () => sub === 'log' ? logReport() : ({
     title,
     filterText: [fk === 'low' ? '需補貨' : fk === 'neg' ? '負數庫存' : fk === 'off' ? '停用' : '', ck, q.trim() && `搜尋「${q.trim()}」`].filter(Boolean).join(' · ') || '全部（啟用中）',
-    cols: ['名稱', '編碼', '英文名', '單價', '庫存', '最低', '最近進貨', '供應商'],
-    groups: groups.map(g => ({ name: g.c, rows: g.items.map(s => { const li = lastIn(s.id); return { photo: img(s.id), cells: [s.name, s.code || '—', s.name_en || '—', fmtMoney(s.unit_price), `${s.stock} ${s.unit}`, num(s.min_stock) || '—', li ? `${dmy(li.happened_on)}（${li.qty}）` : '—', (li && li.supplier) || s.supplier || '—'], cls: ['', '', '', '', low(s) ? 'rpt-red' : '', '', '', ''] } }) })),
+    cols: ['名稱', '編碼', '英文名', '牌子', '類別', '酒店', '單價', '庫存', '最低', '最近進貨', '供應商'],
+    groups: groups.map(g => ({ name: g.c, rows: g.items.map(s => { const li = lastIn(s.id); return { photo: img(s.id), cells: [s.name, s.code || '—', s.name_en || '—', s.brand || '—', s.item_type || '—', s.hotel || '—', priceText(s.unit_price, s.currency), `${s.stock} ${s.unit}`, num(s.min_stock) || '—', li ? `${dmy(li.happened_on)}（${li.qty}）` : '—', (li && li.supplier) || s.supplier || '—'], cls: ['', '', '', '', '', '', '', low(s) ? 'rpt-red' : '', '', '', ''] } }) })),
   })
   const pvS = pv ? list.find(x => x.id === pv) : null
 
@@ -148,7 +213,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
               <i className="bh-dot" style={{ background: KIND[m.kind][1], marginTop: 6 }} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b>{nameOf(m.supply_id)}</b>　<small style={{ color: 'var(--sub)' }}>{dmy(m.happened_on)}</small>
-                <small style={{ display: 'block', color: 'var(--sub)' }}>{[KIND[m.kind][0], m.supplier, m.unit_price != null && `單價 ${fmtMoney(m.unit_price)}`, m.invoice_no && `單號 ${m.invoice_no}`, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　·　')}</small>
+                <small style={{ display: 'block', color: 'var(--sub)' }}>{[KIND[m.kind][0], m.supplier, m.unit_price != null && `單價 ${priceText(m.unit_price, m.currency)}`, m.invoice_no && `單號 ${m.invoice_no}`, (m.note || '').split('｜').filter(Boolean).join(' ')].filter(Boolean).join('　·　')}</small>
                 <small style={{ display: 'block', color: 'var(--ink)' }}>登記：{m.by_name || '—'}　{when(m.created_at)}</small>
               </span>
               <b style={{ color: KIND[m.kind][1] }}>{m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : ''}{m.qty}</b>
@@ -220,10 +285,14 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                     {num(s.min_stock) > 0 && <div className="bh-sl">最低 {s.min_stock}</div>}
                   </div>
                 </div>
+                {pics.length > 1 && <div className="sup-pics">{pics.map((p, i) => <Thumb key={i} src={p} size={90} zoom />)}</div>}
                 <div className="bh-info">
+                  <div><span>牌子</span><b>{s.brand || '—'}</b></div>
+                  <div><span>用品類別</span><b>{s.item_type || '—'}</b></div>
+                  <div><span>適用酒店</span><b>{s.hotel || '—'}</b></div>
                   <div><span>編碼</span><b>{s.code || '—'}</b></div>
                   <div><span>英文名</span><b>{s.name_en || '—'}</b></div>
-                  <div><span>單價</span><b>{s.unit_price != null ? `MOP ${fmtMoney(s.unit_price)}` : '—'}</b></div>
+                  <div><span>單價</span><b>{priceText(s.unit_price, s.currency)}</b></div>
                   <div><span>常用供應商</span><b>{s.supplier || '—'}</b></div>
                   <div><span>最近進貨</span><b>{li ? `${dmy(li.happened_on)}　${li.qty} ${s.unit}${li.supplier ? '　' + li.supplier : ''}` : '尚無進貨記錄'}</b></div>
                   {s.notes && <div><span>備註</span><b>{s.notes}</b></div>}
@@ -237,7 +306,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                       <i className="bh-dot" style={{ background: KIND[m.kind][1], marginTop: 6 }} />
                       <span style={{ flex: 1, minWidth: 0 }}>
                         {dmy(m.happened_on)}　<small style={{ color: 'var(--sub)' }}>{KIND[m.kind][0]}</small>
-                        {(m.supplier || m.unit_price != null || m.invoice_no || m.note) && <small style={{ display: 'block', color: 'var(--sub)' }}>{[m.supplier, m.unit_price != null && `單價 ${fmtMoney(m.unit_price)}`, m.invoice_no && `單號 ${m.invoice_no}`, m.note].filter(Boolean).join('　·　')}</small>}
+                        {(m.supplier || m.unit_price != null || m.invoice_no || m.note) && <small style={{ display: 'block', color: 'var(--sub)' }}>{[m.supplier, m.unit_price != null && `單價 ${priceText(m.unit_price, m.currency)}`, m.invoice_no && `單號 ${m.invoice_no}`, m.note].filter(Boolean).join('　·　')}</small>}
                       </span>
                       <b style={{ color: KIND[m.kind][1] }}>{m.kind === 'out' ? '−' : m.kind === 'adj' && m.qty > 0 ? '+' : ''}{m.qty}</b>
                       {edit && <button className="linky" style={{ color: 'var(--red)' }} onClick={() => setDelMv(m)}>✕</button>}
@@ -247,7 +316,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                 </div>
                 {edit && (
                   <div className="bh-acts">
-                    <button className="btn ghost" onClick={() => setRec({ s, kind: 'in', qty: '', date: today(), supplier: s.supplier || '', price: '', invoice: '', note: '' })}>＋ 進貨</button>
+                    <button className="btn ghost" onClick={() => openIn(s)}>＋ 進貨</button>
                     <button className="btn ghost" onClick={() => setRec({ s, kind: 'out', qty: '', date: today(), note: '' })}>領用</button>
                     <button className="btn ghost" onClick={() => setRec({ s, kind: 'count', qty: '', date: today(), note: '' })}>盤點</button>
                     <button className="btn ghost" onClick={() => open(s)}>編輯</button>
@@ -274,9 +343,11 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                 <div className="f-row"><label>供應商</label><input value={rec.supplier} onChange={e => setRec({ ...rec, supplier: e.target.value })} list="sp-suppliers" /></div>
                 <datalist id="sp-suppliers">{[...new Set([...list.map(s => s.supplier), ...(mv || []).map(m => m.supplier)].filter(Boolean))].map(x => <option key={x} value={x} />)}</datalist>
                 <div className="bh-row2">
-                  <div className="f-row"><label>單價（可留空）</label><input type="number" inputMode="decimal" value={rec.price} onChange={e => setRec({ ...rec, price: e.target.value })} /></div>
+                  <PriceField label="單價（可留空）" price={rec.price} currency={rec.currency} onPrice={v => setRec({ ...rec, price: v })} onCurrency={v => setRec({ ...rec, currency: v })} />
                   <div className="f-row"><label>單號／發票號</label><input value={rec.invoice} onChange={e => setRec({ ...rec, invoice: e.target.value })} /></div>
                 </div>
+                <ItemFields v={rec} set={patch => setRec({ ...rec, ...patch })} />
+                <MultiImageField value={rec.photos} onChange={photos => setRec(r => ({ ...r, photos }))} />
               </>
             )}
             <div className="f-row"><label>備註</label><input value={rec.note} onChange={e => setRec({ ...rec, note: e.target.value })} /></div>
@@ -294,8 +365,9 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
             <div className="f-row"><label>英文名</label><input value={form.name_en || ''} onChange={e => setForm({ ...form, name_en: e.target.value })} /></div>
             <div className="bh-row2">
               <div className="f-row"><label>編碼</label><input value={form.code || ''} onChange={e => setForm({ ...form, code: e.target.value })} /></div>
-              <div className="f-row"><label>單價（MOP）</label><input type="number" inputMode="decimal" value={form.unit_price} onChange={e => setForm({ ...form, unit_price: e.target.value })} /></div>
+              <PriceField label="單價" price={form.unit_price} currency={form.currency} onPrice={v => setForm({ ...form, unit_price: v })} onCurrency={v => setForm({ ...form, currency: v })} />
             </div>
+            <ItemFields v={form} set={patch => setForm({ ...form, ...patch })} />
             <div className="f-row"><label>分類</label>
               <select className="df-sel" value={form.category || ''} onChange={e => setForm({ ...form, category: e.target.value })}>
                 <option value="">（未分類）</option>{allCats.map(c => <option key={c} value={c}>{c}</option>)}
@@ -312,7 +384,7 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
               <select className="df-sel" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option>啟用</option><option>停用</option></select>
             </div>
             <div className="f-row"><label>備註</label><input value={form.notes || ''} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
-            <ImageField value={form.image} onChange={v => setForm({ ...form, image: v })} fallback="🧴" />
+            <MultiImageField value={form.photos} onChange={photos => setForm(f => ({ ...f, photos }))} />
             <button className="btn" onClick={save}>儲存</button>
             {form.id && <button className="btn danger" onClick={() => setDelS(form)}>刪除</button>}
             <button className="btn ghost" onClick={() => setForm(null)}>取消</button>
