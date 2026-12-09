@@ -1,5 +1,6 @@
 import { useBack, useCrumb } from '../../lib/nav'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { compressImage } from '../../lib/image'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
@@ -119,6 +120,27 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
       const photos = await loadPhotos(s.id)
       setRec({ s, kind: 'in', qty: '', date: today(), supplier: s.supplier || '', price: '', currency: s.currency || 'MOP', invoice: '', note: '', brand: s.brand || '', item_type: s.item_type || '', hotel: s.hotel || '', photos, origPhotos: photos })
     } catch (ex) { toast('讀取相片失敗：' + ex.message) }
+  }
+  // 詳情頁直接加／移除相片（最多 3 張），即時儲存
+  const picInp = useRef()
+  const [picBusy, setPicBusy] = useState(false)
+  async function savePics(id, list) {
+    await api.dbUpdate('supplies', id, photoCols(list))
+    setCachedImage('supplies', id, list[0]); setPics(list); reload()
+  }
+  async function addPics(s, e) {
+    const files = [...e.target.files].slice(0, 3 - pics.length); e.target.value = ''
+    if (!files.length) return
+    setPicBusy(true)
+    try {
+      const added = []
+      for (const f of files) added.push((await compressImage(f, 900, 0.7)).dataUrl)
+      await savePics(s.id, [...pics, ...added].slice(0, 3)); toast('已加相片')
+    } catch (ex) { toast('加相片失敗：' + ex.message) }
+    setPicBusy(false)
+  }
+  async function removePic(s, i) {
+    try { await savePics(s.id, pics.filter((_, k) => k !== i)); toast('已移除相片') } catch (ex) { toast('移除失敗：' + ex.message) }
   }
   const samePhotos = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
   async function save() {
@@ -274,7 +296,9 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
             <div className="sheet" style={{ padding: 12 }}>
               <div className="c-item bh-card" style={!active(s) ? { opacity: .6 } : undefined}>
                 <div className="bh-item" style={{ cursor: 'default' }}>
-                  <Thumb src={img(s.id)} fallback="🧴" size={72} zoom />
+                  {edit && !pics.length && !img(s.id)
+                    ? <button type="button" className="bh-thumb no-img sup-thumb-add" style={{ width: 72, height: 72 }} onClick={() => picInp.current.click()} disabled={picBusy}><span>{picBusy ? '…' : '＋'}</span><small>加相片</small></button>
+                    : <Thumb src={img(s.id)} fallback="🧴" size={72} zoom />}
                   <div className="bh-main">
                     <div className="bh-name">{s.name}{!active(s) && <span className="badge b-gray">停用</span>}</div>
                     <div className="bh-sub">{s.category} · 單位：{s.unit}</div>
@@ -285,7 +309,13 @@ export default function Supplies({ d, edit, reload, reg, who, req, scope, onExpo
                     {num(s.min_stock) > 0 && <div className="bh-sl">最低 {s.min_stock}</div>}
                   </div>
                 </div>
-                {pics.length > 1 && <div className="sup-pics">{pics.map((p, i) => <Thumb key={i} src={p} size={90} zoom />)}</div>}
+                <input ref={picInp} type="file" accept="image/*" multiple hidden onChange={e => addPics(s, e)} />
+                {(pics.length > 1 || (edit && pics.length > 0)) && (
+                  <div className="sup-pics">
+                    {pics.map((p, i) => <div key={i}><Thumb src={p} size={90} zoom />{edit && <button type="button" className="linky" onClick={() => removePic(s, i)}>移除</button>}</div>)}
+                    {edit && pics.length < 3 && <button type="button" className="sup-pic-add" onClick={() => picInp.current.click()} disabled={picBusy}>{picBusy ? '處理中…' : '＋ 加相片'}</button>}
+                  </div>
+                )}
                 <div className="bh-info">
                   <div><span>牌子</span><b>{s.brand || '—'}</b></div>
                   <div><span>用品類別</span><b>{s.item_type || '—'}</b></div>

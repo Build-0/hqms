@@ -1926,3 +1926,7 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .sup-pics{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:4px 0}
 .sup-pics>div:not(.bh-thumb){display:flex;flex-direction:column;align-items:center;gap:2px}
 .sup-pic-add{width:90px;height:90px;border:1.5px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--sub);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+
+.sup-thumb-add{border:1.5px dashed var(--line);background:var(--bg);color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;padding:0}
+.sup-thumb-add span{font-size:24px;line-height:1}
+.sup-thumb-add small{font-size:11px;font-weight:700}
