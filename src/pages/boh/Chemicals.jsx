@@ -122,7 +122,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
               {expSet.size > 0 && <option value="exp">{`⚠ 臨期 ${expSet.size}`}</option>}
               {offN > 0 && <option value="off">{`停用 ${offN}`}</option>}
               {poN > 0 && <option value="po">{`🧾 有購買紀錄 ${poN}`}</option>}
-              {poN > 0 && <option value="nopo">{`沒有購買紀錄 ${d.products.filter(active).length - poN}`}</option>}
+              {poN > 0 && <option value="nopo">{`📭 沒有購買紀錄 ${d.products.filter(active).length - poN}`}</option>}
             </select>
             <select className="df-sel" value={ck} onChange={e => setCk(e.target.value)}>
               <option value="">所有分類</option>
