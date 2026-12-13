@@ -43,18 +43,30 @@ export default function ToolOrders({ tool, edit }) {
   }
   const set = k => e => setFo({ ...fo, [k]: e.target.value })
   const shown = all ? ord : ord.slice(0, 5)
+  // 供應商、Item code、描述以最近一次購買為準，只喺頂部顯示一次；之後各張卡只列出同它不同嘅項目
+  const base = ord[0] ? { vendor: ord[0].vendor || '', item_code: ord[0].item_code || '', description: ord[0].description || '' } : null
 
   return (
     <div className="po-box">
       {edit && <button type="button" className="co-btn pri po-add" onClick={newOrd}>＋ 記錄購買</button>}
       {ord.length === 0 && <div className="co-empty">尚無購買紀錄</div>}
+      {base && (
+        <div className="co-last">
+          <div className="co-sec">供應商資料（以最近一次購買為準）</div>
+          <div className="co-grid">
+            <div className="co-kv wide"><span>供應商</span><b>{base.vendor || '未記供應商'}</b></div>
+            <div className="co-kv"><span>Item code</span><b>{base.item_code || '—'}</b></div>
+            {base.description ? <div className="co-kv wide"><span>描述</span><b>{base.description}</b></div> : null}
+          </div>
+        </div>
+      )}
       {shown.map(o => (
         <button type="button" key={o.id} className="po-card" disabled={!edit} onClick={() => openOrd(o)}>
           <span className="po-top"><b>{dTxt(o.order_date)}</b><i>{o.po_no || '未記 PO'}</i><em>{o.qty != null ? money(o.qty) + (o.unit ? ' ' + o.unit : '') : '—'}</em></span>
-          <span className="po-vendor">{o.vendor || '未記供應商'}</span>
-          {o.description && <span className="po-desc">{o.description}</span>}
+          {(o.vendor || '') !== base.vendor && <span className="po-vendor">{o.vendor || '未記供應商'}</span>}
+          {o.description && o.description !== base.description && <span className="po-desc">{o.description}</span>}
           <span className="po-meta">
-            <span className={o.item_code ? 'ok' : ''}>Item code {o.item_code || '—'}</span>
+            {(o.item_code || '') !== base.item_code && <span className={o.item_code ? 'ok' : ''}>Item code {o.item_code || '—'}</span>}
             <span className={o.delivery_date ? 'ok' : ''}>到貨 {o.delivery_date ? dTxt(o.delivery_date) : '未填'}</span>
             <span className={o.price != null ? 'ok' : ''}>單價 {o.price != null ? 'MOP ' + money(o.price) : '未填'}</span>
           </span>
