@@ -1930,3 +1930,8 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .sup-thumb-add{border:1.5px dashed var(--line);background:var(--bg);color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;padding:0}
 .sup-thumb-add span{font-size:24px;line-height:1}
 .sup-thumb-add small{font-size:11px;font-weight:700}
+
+.co-supblk{margin-bottom:6px}.co-supblk .co-row{margin-bottom:0}
+.co-att{padding:4px 12px 8px;margin:0 0 6px;border-radius:0 0 12px 12px;background:var(--bg)}
+.co-attadd{display:inline-block;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);padding:4px 0}
+.co-supblk{background:var(--bg);border-radius:12px}.co-supblk .co-row,.co-supblk .co-att{background:none;margin:0}.co-supblk .co-att{border-radius:0}

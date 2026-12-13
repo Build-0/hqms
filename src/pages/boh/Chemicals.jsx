@@ -5,7 +5,6 @@ import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import Confirm from '../../components/Confirm'
 import ChemOrders from './ChemOrders'
-import ChemAttach from './ChemAttach'
 import { Thumb, ImageField, useImages, useLastOrder, setCachedImage, num, today, daysUntil } from './shared'
 import { dmy } from '../../lib/dates'
 
@@ -192,7 +191,6 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
                             })}
                           </div>
                         )}
-                        <ChemAttach product={p} edit={edit} />
                         {edit && (
                           <div className="bh-acts">
                             <button className="btn ghost" onClick={() => setRecv({ p, qty: '', expiry: '', date: today(), note: '' })}>＋ 進貨</button>

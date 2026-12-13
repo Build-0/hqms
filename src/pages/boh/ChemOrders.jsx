@@ -2,13 +2,40 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
-import { today } from './shared'
+import { today, AttList } from './shared'
 import { dmy } from '../../lib/dates'
 
 // 清潔劑：供應商＋item code 清單，同每次購買紀錄（上次購買日期／數量／供應商／item code）
 const money = n => (n == null || n === '' ? '' : Number(n).toLocaleString())
 const dTxt = d => (d ? dmy(d) : '—')
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('已複製 ' + t) } catch { toast('複製失敗，請手動抄：' + t) } }
+
+// 供應商附件（報價單、目錄、SDS、相片、PDF／Excel），撳加即時儲存
+function SupAttach({ s, edit, onChanged }) {
+  const [busy, setBusy] = useState(false)
+  const list = s.attachments || []
+  async function save(next) { await api.dbUpdate('product_suppliers', s.id, { attachments: next }); onChanged() }
+  async function add(files) {
+    setBusy(true)
+    try {
+      const got = []
+      for (const f of files) got.push(await api.uploadAttachment(f))
+      await save([...list, ...got]); toast('已加附件')
+    } catch (ex) { toast('上傳失敗：' + ex.message) }
+    setBusy(false)
+  }
+  if (!list.length && !edit) return null
+  return (
+    <div className="co-att">
+      <AttList list={list} onDel={edit ? k => save(list.filter((_, n) => n !== k)).then(() => toast('已移除附件')).catch(ex => toast('移除失敗：' + ex.message)) : undefined} />
+      {edit && (
+        <label className="co-attadd">{busy ? '上傳中…' : '📎 加附件'}
+          <input type="file" multiple hidden disabled={busy} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) add(fl) }} />
+        </label>
+      )}
+    </div>
+  )
+}
 
 export default function ChemOrders({ product, edit }) {
   const pid = product.id
@@ -88,13 +115,16 @@ export default function ChemOrders({ product, edit }) {
       <div className="co-sec">常用供應商</div>
       {sup.length === 0 && <div className="co-empty">未有儲存。加入後，下次訂貨可以一撳就複製貨號。</div>}
       {sup.map(s => (
-        <div key={s.id} className="co-row">
+        <div key={s.id} className="co-supblk">
+        <div className="co-row">
           <div className="co-main">
             <b>{s.supplier}</b>
             <small>{[s.unit, s.price != null ? (s.currency || 'HKD') + ' ' + money(s.price) : '', s.notes].filter(Boolean).join(' · ') || ' '}</small>
           </div>
           {s.item_code ? <button className="co-code" onClick={() => copy(s.item_code)} title="點按複製">{s.item_code}<i>複製</i></button> : <span className="co-nocode">未填編號</span>}
           {edit && <button className="co-edit" onClick={() => setFs({ ...s, price: s.price ?? '' })} aria-label="修改">✎</button>}
+        </div>
+        <SupAttach s={s} edit={edit} onChanged={load} />
         </div>
       ))}
 
