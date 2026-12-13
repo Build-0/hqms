@@ -29,7 +29,7 @@ export default function ChemOrders({ product, edit }) {
 
   async function saveSup() {
     if (!fs.supplier.trim()) return toast('請填供應商')
-    const row = { product_id: pid, supplier: fs.supplier.trim(), item_code: fs.item_code.trim(), unit: fs.unit.trim(), price: fs.price === '' ? null : Number(fs.price), notes: fs.notes.trim() }
+    const row = { product_id: pid, supplier: fs.supplier.trim(), item_code: fs.item_code.trim(), unit: fs.unit.trim(), price: fs.price === '' ? null : Number(fs.price), currency: fs.currency || 'HKD', notes: fs.notes.trim() }
     if (row.price != null && Number.isNaN(row.price)) return toast('單價要係數字')
     try {
       if (fs.id) await api.dbUpdate('product_suppliers', fs.id, row); else await api.dbInsert('product_suppliers', { ...row, sort_order: sup.length + 1 })
@@ -42,7 +42,7 @@ export default function ChemOrders({ product, edit }) {
   }
   async function saveOrd() {
     if (!fo.order_date) return toast('請填購買日期')
-    const row = { product_id: pid, order_date: fo.order_date, qty: fo.qty === '' ? null : Number(fo.qty), unit: fo.unit.trim(), supplier: fo.supplier.trim(), item_code: fo.item_code.trim(), po_no: fo.po_no.trim(), delivery_date: fo.delivery_date || null, description: fo.description.trim(), price: fo.price === '' ? null : Number(fo.price), notes: fo.notes.trim() }
+    const row = { product_id: pid, order_date: fo.order_date, qty: fo.qty === '' ? null : Number(fo.qty), unit: fo.unit.trim(), supplier: fo.supplier.trim(), item_code: fo.item_code.trim(), po_no: fo.po_no.trim(), delivery_date: fo.delivery_date || null, description: fo.description.trim(), price: fo.price === '' ? null : Number(fo.price), currency: fo.currency || 'HKD', notes: fo.notes.trim() }
     if ((row.qty != null && Number.isNaN(row.qty)) || (row.price != null && Number.isNaN(row.price))) return toast('數量與單價必須是數字')
     try {
       if (fo.id) await api.dbUpdate('product_orders', fo.id, row); else await api.dbInsert('product_orders', row)
@@ -55,11 +55,11 @@ export default function ChemOrders({ product, edit }) {
   }
   const newOrd = () => {
     const s = last && sup.find(x => x.supplier === last.supplier) || sup[0]
-    setFo({ id: null, order_date: today(), qty: '', unit: s?.unit || last?.unit || '', supplier: s?.supplier || last?.supplier || '', item_code: s?.item_code || last?.item_code || '', po_no: '', delivery_date: '', description: '', price: s?.price ?? '', notes: '' })
+    setFo({ id: null, order_date: today(), qty: '', unit: s?.unit || last?.unit || '', supplier: s?.supplier || last?.supplier || '', item_code: s?.item_code || last?.item_code || '', po_no: '', delivery_date: '', description: '', price: s?.price ?? '', currency: s?.currency || last?.currency || 'HKD', notes: '' })
   }
   const pickSup = name => {
     const s = sup.find(x => x.supplier === name)
-    setFo(f => ({ ...f, supplier: name, ...(s ? { item_code: s.item_code || '', unit: s.unit || f.unit, price: s.price ?? f.price } : {}) }))
+    setFo(f => ({ ...f, supplier: name, ...(s ? { item_code: s.item_code || '', unit: s.unit || f.unit, price: s.price ?? f.price, currency: s.currency || f.currency } : {}) }))
   }
   const rest = last ? ord.filter(o => o.id !== last.id) : ord      // 最近一次已喺「最近一次購買」顯示，下面只列較早嘅
   const shown = all ? rest : rest.slice(0, 5)
@@ -91,7 +91,7 @@ export default function ChemOrders({ product, edit }) {
         <div key={s.id} className="co-row">
           <div className="co-main">
             <b>{s.supplier}</b>
-            <small>{[s.unit, s.price != null ? 'HKD ' + money(s.price) : '', s.notes].filter(Boolean).join(' · ') || ' '}</small>
+            <small>{[s.unit, s.price != null ? (s.currency || 'HKD') + ' ' + money(s.price) : '', s.notes].filter(Boolean).join(' · ') || ' '}</small>
           </div>
           {s.item_code ? <button className="co-code" onClick={() => copy(s.item_code)} title="點按複製">{s.item_code}<i>複製</i></button> : <span className="co-nocode">未填編號</span>}
           {edit && <button className="co-edit" onClick={() => setFs({ ...s, price: s.price ?? '' })} aria-label="修改">✎</button>}
@@ -104,7 +104,7 @@ export default function ChemOrders({ product, edit }) {
           <div className="co-date">{dTxt(o.order_date)}</div>
           <div className="co-main">
             <b>{[o.qty != null ? money(o.qty) + (o.unit ? ' ' + o.unit : '') : '—', supTxt(o)].filter(Boolean).join(' · ')}</b>
-            <small>{[o.item_code, o.po_no, o.delivery_date ? '到貨 ' + dTxt(o.delivery_date) : '', o.description, o.price != null ? 'HKD ' + money(o.price) : '', o.notes].filter(Boolean).join(' · ') || ' '}</small>
+            <small>{[o.item_code, o.po_no, o.delivery_date ? '到貨 ' + dTxt(o.delivery_date) : '', o.description, o.price != null ? (o.currency || 'HKD') + ' ' + money(o.price) : '', o.notes].filter(Boolean).join(' · ') || ' '}</small>
           </div>
           {edit && <button className="co-edit" onClick={() => setFo({ ...o, qty: o.qty ?? '', price: o.price ?? '', delivery_date: o.delivery_date || '', description: o.description || '' })} aria-label="修改">✎</button>}
         </div>
@@ -112,7 +112,7 @@ export default function ChemOrders({ product, edit }) {
       {rest.length > 5 && <button className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${rest.length} 條`}</button>}
       {edit && (
         <div className="co-acts">
-          <button className="co-btn" onClick={() => setFs({ id: null, supplier: '', item_code: '', unit: '', price: '', notes: '' })}>＋ 常用供應商</button>
+          <button className="co-btn" onClick={() => setFs({ id: null, supplier: '', item_code: '', unit: '', price: '', currency: 'HKD', notes: '' })}>＋ 常用供應商</button>
           <button className="co-btn pri" onClick={newOrd}>＋ 記錄購買</button>
         </div>
       )}
@@ -126,7 +126,7 @@ export default function ChemOrders({ product, edit }) {
             <div className="f-row"><label>Item code</label><input value={fs.item_code} onChange={e => setFs({ ...fs, item_code: e.target.value })} placeholder="例：5010200193" /></div>
             <div className="bh-row2">
               <div className="f-row"><label>包裝單位</label><input value={fs.unit} onChange={e => setFs({ ...fs, unit: e.target.value })} placeholder="例：CASE／箱／桶" /></div>
-              <div className="f-row"><label>單價（HKD）</label><input inputMode="decimal" value={fs.price} onChange={e => setFs({ ...fs, price: e.target.value })} /></div>
+              <div className="f-row"><label>單價</label><div className="sup-price"><select value={fs.currency || 'HKD'} onChange={e => setFs({ ...fs, currency: e.target.value })} aria-label="貨幣"><option>HKD</option><option>MOP</option></select><input inputMode="decimal" value={fs.price} onChange={e => setFs({ ...fs, price: e.target.value })} /></div></div>
             </div>
             <div className="f-row"><label>備註</label><input value={fs.notes} onChange={e => setFs({ ...fs, notes: e.target.value })} placeholder="例：2 x 2 公升裝／聯絡人" /></div>
             <button className="btn" onClick={saveSup}>儲存</button>
@@ -151,7 +151,7 @@ export default function ChemOrders({ product, edit }) {
             </div>
             <div className="bh-row2">
               <div className="f-row"><label>PO 編號</label><input value={fo.po_no} onChange={e => setFo({ ...fo, po_no: e.target.value })} placeholder="例：PO25012997" /></div>
-              <div className="f-row"><label>單價（HKD）</label><input inputMode="decimal" value={fo.price} onChange={e => setFo({ ...fo, price: e.target.value })} /></div>
+              <div className="f-row"><label>單價</label><div className="sup-price"><select value={fo.currency || 'HKD'} onChange={e => setFo({ ...fo, currency: e.target.value })} aria-label="貨幣"><option>HKD</option><option>MOP</option></select><input inputMode="decimal" value={fo.price} onChange={e => setFo({ ...fo, price: e.target.value })} /></div></div>
             </div>
             <div className="f-row"><label>到貨日期</label><input type="date" value={fo.delivery_date} onChange={e => setFo({ ...fo, delivery_date: e.target.value })} /></div>
             <div className="f-row"><label>描述</label><input value={fo.description} onChange={e => setFo({ ...fo, description: e.target.value })} placeholder="貨品描述" /></div>
