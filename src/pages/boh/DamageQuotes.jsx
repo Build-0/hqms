@@ -27,7 +27,7 @@ export default function DamageQuotes({ edit, who }) {
   const grps = [...new Set(items.map(i => i.grp).filter(Boolean))]
   const k = q.trim().toLowerCase()
   const list = items
-    .filter(i => (!grp || i.grp === grp) && (!htl || i.hotel === htl || i.hotel === 'ALL') && (!k || ((i.name || '') + (i.grp || '') + (i.dept || '') + (i.notes || '')).toLowerCase().includes(k)))
+    .filter(i => (!grp || i.grp === grp) && (!htl || (htl === 'NONE' ? !i.hotel : i.hotel === htl || i.hotel === 'ALL')) && (!k || ((i.name || '') + (i.grp || '') + (i.dept || '') + (i.notes || '')).toLowerCase().includes(k)))
     .sort((a, b) => String(b.quote_date || b.created_at).localeCompare(String(a.quote_date || a.created_at)))
 
   async function save() {
@@ -45,9 +45,9 @@ export default function DamageQuotes({ edit, who }) {
     if (!window.confirm('刪除此報價記錄？')) return
     try { await api.dbDelete('damage_quotes', sheet.id); toast('已刪除'); setSheet(null); load() } catch (ex) { toast(ex.message) }
   }
-  const blank = () => ({ id: null, grp: grp || '', hotel: htl || '', name: '', dept: '', price: '', cur: 'MOP', quote_date: todayStr(), notes: '', photos: [] })
+  const blank = () => ({ id: null, grp: grp || '', hotel: htl === 'NONE' ? '' : htl || '', name: '', dept: '', price: '', cur: 'MOP', quote_date: todayStr(), notes: '', photos: [] })
   const reportData = () => ({
-    filterText: [htl, grp].filter(Boolean).join(' · ') || '全部',
+    filterText: [htl === 'NONE' ? '未分' : htl, grp].filter(Boolean).join(' · ') || '全部',
     cols: ['資產／物品', '酒店', '分類', '報價部門', '報價', '報價日期', '備註'],
     groups: [{ name: '固定資產破損報價', rows: list.map(i => ({ cells: [i.name || '—', i.hotel || '—', i.grp || '—', i.dept || '—', money(i.price, i.cur), dateTxt(i.quote_date), i.notes || '—'] })) }],
   })
@@ -60,7 +60,7 @@ export default function DamageQuotes({ edit, who }) {
         <input className="search-inp" placeholder="搜尋資產／部門／備註" value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <div className="fstk"><div className="df-grid3">
-        <div className="f-row"><label>酒店</label><select value={htl} onChange={e => setHtl(e.target.value)}><option value="">全部</option>{['H1', 'H2', 'H3'].map(h => <option key={h} value={h}>{h}（{items.filter(i => i.hotel === h || i.hotel === 'ALL').length}）</option>)}<option value="ALL">ALL（通用）（{items.filter(i => i.hotel === 'ALL').length}）</option></select></div>
+        <div className="f-row"><label>酒店</label><select value={htl} onChange={e => setHtl(e.target.value)}><option value="">全部</option>{['H1', 'H2', 'H3'].map(h => <option key={h} value={h}>{h}（{items.filter(i => i.hotel === h || i.hotel === 'ALL').length}）</option>)}<option value="ALL">ALL（通用）（{items.filter(i => i.hotel === 'ALL').length}）</option><option value="NONE">未分（{items.filter(i => !i.hotel).length}）</option></select></div>
         <div className="f-row"><label>分類</label><select value={grp} onChange={e => setGrp(e.target.value)}><option value="">全部（{items.length}）</option>{grps.map(g => <option key={g} value={g}>{g}（{items.filter(i => i.grp === g).length}）</option>)}</select></div>
       </div></div>
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
