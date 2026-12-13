@@ -1,9 +1,15 @@
 // 單據自動識別：PDF／相片 → 文字（文字版直接讀；掃描件用 OCR）→ 解析葡京人標準 PO
 // 全部在瀏覽器內處理；OCR 只會下載語言資料，單據不會上傳。
 const KEYS = /PURCHASE|ORDER|VENDOR|TOTAL|QTY|PRICE|DESCRIPTION/gi
-const UOM = 'PCS|PC|EA|CASE|CS|BOX|PACK|PKT|SET|BTL|BOTTLE|CTN|CARTON|DRUM|PAIL|CAN|ROLL|BAG|KG|LTR|L|GAL|DOZ|PAIR|UNIT'
 
-const toIso = s => { const m = /(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4})/.exec(s || ''); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '' }
+const MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 }
+const toIso = s => {
+  const m = /(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4})/.exec(s || '')
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  const n = /(\d{1,2})\s*[-/ ]?\s*([A-Za-z]{3})[A-Za-z]*\.?\s*[-/ ]?\s*(\d{4})/.exec(s || '')
+  const mo = n && MON[n[2].toUpperCase()]
+  return mo ? `${n[3]}-${String(mo).padStart(2, '0')}-${n[1].padStart(2, '0')}` : ''
+}
 const numOf = s => { const n = parseFloat(String(s || '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : null }
 const near = (a, b) => a != null && b != null && Math.abs(a - b) < 0.011
 
@@ -18,9 +24,9 @@ export function parsePO(text) {
   const pm2 = /\bP[O0]([0-9OIl]{8})\b/.exec(t)
   const digits = (pm2 || pm || [])[1]
   if (digits) out.po = 'PO' + digits.replace(/[OD]/gi, '0').replace(/[Il]/g, '1')
-  out.orderDate = toIso((/ORDER\s*DATE\s*:?\s*([\d/.\-\s]{8,12})/i.exec(t) || [])[1])
-  out.arrivalDate = toIso((/ARRIVAL\s*DATE\s*:?\s*([\d/.\-\s]{8,12})/i.exec(t) || [])[1])
-  const cm = /ORDER\s*CURRENCY\s*:?\s*([A-Z]{3})/i.exec(t)
+  out.orderDate = toIso((/ORDER\s*DATE\s*:?\s*([0-9A-Za-z/.\- ]{6,14})/i.exec(t) || [])[1])
+  out.arrivalDate = toIso((/ARRIVAL\s*DATE\s*:?\s*([0-9A-Za-z/.\- ]{6,14})/i.exec(t) || [])[1])
+  const cm = /ORDER\s*CURRENCY\s*:?[^A-Za-z\n]*([A-Z]{3})/i.exec(t)
   out.currency = cm ? cm[1].toUpperCase() : ''
   const gm = /GRAND\s*TOTAL[^\n]*?([\d,]+\.\d{2})/i.exec(t)
   out.grand = gm ? numOf(gm[1]) : null
@@ -34,7 +40,7 @@ export function parsePO(text) {
   }
 
   // 貨品行：Item # 係 10 位數字
-  const tail = new RegExp(`(\\S+)\\s+(${UOM})\\s+([\\d,]+\\.\\d{2,3})\\s+([\\d,]+\\.\\d{2})\\s*$`, 'i')
+  const tail = new RegExp(`(\\S+)\\s+([A-Za-z]{1,10})\\s+([\\d,]+\\.\\d{2,3})\\s+([\\d,]+\\.\\d{2})[\\s|!]*$`, 'i')
   const raw = []
   for (let i = 0; i < lines.length; i++) {
     const cm2 = /(?:^|\s)(\d{10,12})(?:\s|$)/.exec(lines[i])   // 行號可能黏住 Item #（例：15010100002）
@@ -58,16 +64,32 @@ export function parsePO(text) {
     if (r.price && r.total != null) { const q = Math.round((r.total / r.price) * 1000) / 1000; if (Number.isInteger(q) && q > 0 && !c.includes(q)) c.push(q) }
     return c.length ? c : [null]
   })
+  // 只有一行對唔上（數量同合計都讀錯）時，由「總額 − 其他行」反推呢一行嘅數量
+  const badIdx = raw.map((r, i) => (cand[i].some(q => q != null && near(q * r.price, r.total)) ? -1 : i)).filter(i => i >= 0)
+  const SOLVE = 'solve'
+  if (out.grand != null && badIdx.length === 1) cand[badIdx[0]] = [SOLVE]
+  const valOf = (i, q) => (q === SOLVE ? 0 : q == null ? 0 : q * raw[i].price)
   let pick = cand.map(c => c[0])
   if (out.grand != null && raw.length && raw.length <= 12) {
     let best = null
     const walk = (i, acc, sum, derived) => {
-      if (i === cand.length) { if (near(sum, out.grand) && (!best || derived < best.derived)) best = { acc: acc.slice(), derived }; return }
-      cand[i].forEach((q, k) => { acc.push(q); walk(i + 1, acc, sum + (q == null ? 0 : q * raw[i].price), derived + (k > 0 ? 1 : 0)); acc.pop() })
+      if (i === cand.length) {
+        const si = acc.indexOf(SOLVE)
+        if (si >= 0) {
+          const q = Math.round(((out.grand - sum) / raw[si].price) * 1000) / 1000
+          if (!(q > 0 && Number.isInteger(q))) return
+          const a2 = acc.slice(); a2[si] = q
+          if (!best || derived < best.derived) best = { acc: a2, derived: derived + 1 }
+          return
+        }
+        if (near(sum, out.grand) && (!best || derived < best.derived)) best = { acc: acc.slice(), derived }
+        return
+      }
+      cand[i].forEach((q, k) => { acc.push(q); walk(i + 1, acc, sum + valOf(i, q), derived + (k > 0 ? 1 : 0)); acc.pop() })
     }
     walk(0, [], 0, 0)
     if (best) pick = best.acc
-    else pick = raw.map((r, i) => cand[i].find(q => q != null && near(q * r.price, r.total)) ?? cand[i][0])
+    else pick = raw.map((r, i) => (cand[i][0] === SOLVE ? (raw[i].qtyRead ?? null) : (cand[i].find(q => q != null && near(q * r.price, r.total)) ?? cand[i][0])))
   } else pick = raw.map((r, i) => cand[i].find(q => q != null && near(q * r.price, r.total)) ?? cand[i][0])
   out.lines = raw.map((r, i) => {
     const q = pick[i]

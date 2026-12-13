@@ -5,7 +5,7 @@ import { dmy } from '../../lib/dates'
 
 // 單據自動識別（試用）：拉入 PDF／相片 → 顯示識別結果 → 揀一行「填入表單」
 // onApply(po, line)；isMatch(line) 回傳 true 時標示「同呢個貨品嘅 Item code 相同」
-export default function PoScan({ onApply, onClose, isMatch }) {
+export default function PoScan({ onApply, onClose, isMatch, codesKnown }) {
   const [busy, setBusy] = useState('')
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
@@ -37,22 +37,23 @@ export default function PoScan({ onApply, onClose, isMatch }) {
           return (
             <div key={r.page} className="po-res">
               <div className="po-hd">第 {r.page} 頁 · {r.method}</div>
-              <div className="co-grid">
+              <div className="po-grid">
                 <div className="co-kv"><span>PO 編號</span><b>{p.po || '—'}</b></div>
                 <div className="co-kv"><span>訂單日期</span><b>{p.orderDate ? dmy(p.orderDate) : '—'}</b></div>
                 <div className="co-kv"><span>到貨日期</span><b>{p.arrivalDate ? dmy(p.arrivalDate) : '—'}</b></div>
-                <div className="co-kv wide"><span>供應商</span><b>{p.vendor || '—'}</b></div>
+                <div className="co-kv po-wide"><span>供應商</span><b>{p.vendor || '—'}</b></div>
                 <div className="co-kv"><span>貨幣</span><b>{p.currency || '—'}</b></div>
                 <div className="co-kv"><span>總額</span><b>{p.grand != null ? p.grand.toLocaleString() : '—'}</b></div>
               </div>
               {p.warns.map(w => <p key={w} className="src-note" style={{ color: 'var(--red)' }}>⚠ {w}</p>)}
               {p.sumOk && <p className="src-note" style={{ color: 'var(--accent)' }}>✓ 各行合計與總額吻合</p>}
-              {p.lines.map((l, i) => (
-                <div key={i} className="co-row">
+              {codesKnown && p.lines.length > 0 && !p.lines.some(l => isMatch && isMatch(l)) && <p className="src-note" style={{ color: 'var(--red)' }}>⚠ 呢張單冇你而家揀嘅貨品嘅 Item code，可能係另一個貨品嘅單據。</p>}
+              {[...p.lines].sort((a, b) => (isMatch && isMatch(b) ? 1 : 0) - (isMatch && isMatch(a) ? 1 : 0)).map((l, i) => (
+                <div key={i} className="co-row" style={isMatch && isMatch(l) ? { outline: '2px solid var(--accent)' } : undefined}>
                   <div className="co-main">
                     <b>{l.code}{isMatch && isMatch(l) ? '　✓ 同呢個貨品嘅 Item code 相同' : ''}</b>
                     <small>{l.desc || '（讀唔到描述）'}</small>
-                    <small>{l.qty ?? '？'} {l.unit} × {l.price} = {l.total}　<span title={chk[l.check][1]}>{chk[l.check][0]} {chk[l.check][1]}</span></small>
+                    <small>{l.qty ?? '？'} {l.unit} × {l.price} = {l.qty != null ? Math.round(l.qty * l.price * 100) / 100 : l.total}　<span title={chk[l.check][1]}>{chk[l.check][0]} {chk[l.check][1]}</span></small>
                   </div>
                   <button type="button" className="co-btn pri" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => { onApply(p, l); onClose() }}>填入表單</button>
                 </div>

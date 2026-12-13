@@ -168,7 +168,7 @@ export default function ChemOrders({ product, edit }) {
           </div>
         </div>, document.body
       )}
-      {scan && fo && <PoScan onClose={() => setScan(false)} isMatch={l => l.code && (l.code === fo.item_code || sup.some(x => x.item_code === l.code))}
+      {scan && fo && <PoScan onClose={() => setScan(false)} codesKnown={!!(fo.item_code || sup.some(x => x.item_code))} isMatch={l => l.code && (l.code === fo.item_code || sup.some(x => x.item_code === l.code))}
         onApply={(po, l) => { const names = [...new Set([...sup.map(x => x.supplier), ...ord.map(x => x.supplier)].filter(Boolean))]; const v = po.vendor; const hit = v && names.find(n => n.toLowerCase() === v.toLowerCase()); setFo(f => ({ ...f, order_date: po.orderDate || f.order_date, delivery_date: po.arrivalDate || f.delivery_date, po_no: po.po || f.po_no, supplier: hit || v || f.supplier, currency: po.currency === 'HKD' || po.currency === 'MOP' ? po.currency : f.currency, item_code: l.code || f.item_code, qty: l.qty ?? f.qty, unit: l.unit || f.unit, price: l.price ?? f.price, description: l.desc || f.description })) }} />}
       {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>

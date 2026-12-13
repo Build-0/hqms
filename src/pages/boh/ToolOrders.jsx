@@ -63,7 +63,7 @@ export default function ToolOrders({ tool, edit }) {
       ))}
       {ord.length > 5 && <button type="button" className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${ord.length} 條`}</button>}
 
-      {scan && fo && <PoScan onClose={() => setScan(false)} isMatch={l => l.code && l.code === fo.item_code}
+      {scan && fo && <PoScan onClose={() => setScan(false)} codesKnown={!!fo.item_code} isMatch={l => l.code && l.code === fo.item_code}
         onApply={(po, l) => setFo(f => ({ ...f, order_date: po.orderDate || f.order_date, delivery_date: po.arrivalDate || f.delivery_date, po_no: po.po || f.po_no, vendor: po.vendor || f.vendor, item_code: l.code || f.item_code, qty: l.qty ?? f.qty, unit: l.unit || f.unit, price: l.price ?? f.price, description: l.desc || f.description }))} />}
       {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>

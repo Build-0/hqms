@@ -1941,3 +1941,6 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .po-res{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
 .po-hd{font-weight:800;margin-bottom:8px}
 .po-raw{max-height:240px;overflow:auto;white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:10px;padding:8px;margin:6px 0 0}
+
+.po-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.po-grid .co-kv{min-width:0}.po-grid .po-wide{grid-column:1/-1}
+@media(max-width:520px){.po-grid{grid-template-columns:1fr 1fr}}
