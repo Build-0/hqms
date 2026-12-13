@@ -7,7 +7,7 @@ import { ReportModal, ListReport } from '../../components/Reports'
 import { PhotoField, PhotoGrid } from '../../components/Photos'
 
 // 固定資產破損報價：客人打爛鏡、電視等固定資產時，其他部門（工程部、採購部、外判商等）報嘅價，記低作參考
-const GRP_HINT = ['鏡／玻璃', '電視／電器', '家具', '地毯／地板', '衛浴設施', '燈具', '窗簾／布藝', '門', '牆', '床', '迷你吧', '天花']
+const GRP_HINT = ['鏡／玻璃', '電視／電器', '家具', '地毯／地板', '衛浴設施', '燈具', '窗簾／布藝', '門', '牆', '床', '迷你吧', '天花', '其他']
 const DEPT_HINT = ['工程部', '採購部', '財務部', '客房部', '外判商']
 const money = (n, cur) => (n == null || n === '' ? '—' : (cur === 'HKD' ? 'HKD ' : 'MOP ') + Number(n).toLocaleString())
 const dateTxt = d => (d ? dmy(String(d).slice(0, 10)) : '—')
@@ -24,7 +24,7 @@ export default function DamageQuotes({ edit, who }) {
   useEffect(() => { load() }, [])
   if (!items) return <div className="note">載入中…</div>
 
-  const grps = [...new Set(items.map(i => i.grp).filter(Boolean))]
+  const grps = [...new Set([...items.map(i => i.grp).filter(Boolean), '其他'])]
   const k = q.trim().toLowerCase()
   const list = items
     .filter(i => (!grp || i.grp === grp) && (!htl || (htl === 'NONE' ? !i.hotel : i.hotel === htl || i.hotel === 'ALL')) && (!k || ((i.name || '') + (i.grp || '') + (i.dept || '') + (i.notes || '')).toLowerCase().includes(k)))
