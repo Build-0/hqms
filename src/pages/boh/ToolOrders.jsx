@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import PoScan from './PoScan'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today } from './shared'
@@ -13,6 +14,7 @@ const EMPTY = { id: null, order_date: '', po_no: '', vendor: '', item_code: '', 
 export default function ToolOrders({ tool, edit }) {
   const [ord, setOrd] = useState(null)
   const [fo, setFo] = useState(null)
+  const [scan, setScan] = useState(false)   // 單據自動識別
   const [all, setAll] = useState(false)
   const load = () => api.dbSelect('tool_orders', { eq: { tool_id: tool.id }, order: 'order_date', asc: false }).then(setOrd).catch(ex => { toast('讀取購買紀錄失敗：' + ex.message); setOrd([]) })
   useEffect(() => { setOrd(null); setAll(false); load() }, [tool.id])
@@ -61,10 +63,13 @@ export default function ToolOrders({ tool, edit }) {
       ))}
       {ord.length > 5 && <button type="button" className="co-more" onClick={() => setAll(!all)}>{all ? '收起' : `查看全部 ${ord.length} 條`}</button>}
 
+      {scan && fo && <PoScan onClose={() => setScan(false)} isMatch={l => l.code && l.code === fo.item_code}
+        onApply={(po, l) => setFo(f => ({ ...f, order_date: po.orderDate || f.order_date, delivery_date: po.arrivalDate || f.delivery_date, po_no: po.po || f.po_no, vendor: po.vendor || f.vendor, item_code: l.code || f.item_code, qty: l.qty ?? f.qty, unit: l.unit || f.unit, price: l.price ?? f.price, description: l.desc || f.description }))} />}
       {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>
           <div className="sheet">
             <h2>{fo.id ? '修改購買紀錄' : '記錄購買'}：{tool.name}</h2>
+            <button type="button" className="co-btn" style={{ width: '100%', marginBottom: 10 }} onClick={() => setScan(true)}>📄 掃描單據自動填寫（試用）</button>
             <div className="bh-row2">
               <div className="f-row"><label>到貨日期</label><input type="date" value={fo.delivery_date} onChange={set('delivery_date')} /></div>
               <div className="f-row"><label>單價（MOP）</label><input inputMode="decimal" value={fo.price} onChange={set('price')} /></div>

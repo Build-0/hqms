@@ -1935,3 +1935,9 @@ header h1.crumb{font-size:15.5px;line-height:1.4;letter-spacing:0}
 .co-att{padding:4px 12px 8px;margin:0 0 6px;border-radius:0 0 12px 12px;background:var(--bg)}
 .co-attadd{display:inline-block;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);padding:4px 0}
 .co-supblk{background:var(--bg);border-radius:12px}.co-supblk .co-row,.co-supblk .co-att{background:none;margin:0}.co-supblk .co-att{border-radius:0}
+
+.po-drop{border:2px dashed var(--line);border-radius:14px;padding:26px 12px;text-align:center;color:var(--sub);font-weight:700;cursor:pointer;margin:8px 0 12px;background:var(--bg)}
+.po-drop.on{border-color:var(--accent);background:rgba(47,143,157,.08);color:var(--accent)}
+.po-res{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.po-hd{font-weight:800;margin-bottom:8px}
+.po-raw{max-height:240px;overflow:auto;white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:10px;padding:8px;margin:6px 0 0}

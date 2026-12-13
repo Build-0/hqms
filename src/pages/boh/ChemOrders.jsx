@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import * as api from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { today, AttList } from './shared'
+import PoScan from './PoScan'
 import { dmy } from '../../lib/dates'
 
 // 清潔劑：供應商＋item code 清單，同每次購買紀錄（上次購買日期／數量／供應商／item code）
@@ -44,6 +45,7 @@ export default function ChemOrders({ product, edit }) {
   const [fs, setFs] = useState(null)     // 供應商表單
   const [fo, setFo] = useState(null)     // 下單表單
   const [all, setAll] = useState(false)
+  const [scan, setScan] = useState(false)   // 單據自動識別
   const load = () => {
     api.dbSelect('product_suppliers', { eq: { product_id: pid }, order: 'sort_order' }).then(setSup).catch(() => setSup([]))
     api.dbSelect('product_orders', { eq: { product_id: pid }, order: 'order_date', asc: false }).then(setOrd).catch(() => setOrd([]))
@@ -166,10 +168,13 @@ export default function ChemOrders({ product, edit }) {
           </div>
         </div>, document.body
       )}
+      {scan && fo && <PoScan onClose={() => setScan(false)} isMatch={l => l.code && (l.code === fo.item_code || sup.some(x => x.item_code === l.code))}
+        onApply={(po, l) => { const names = [...new Set([...sup.map(x => x.supplier), ...ord.map(x => x.supplier)].filter(Boolean))]; const v = po.vendor; const hit = v && names.find(n => n.toLowerCase() === v.toLowerCase()); setFo(f => ({ ...f, order_date: po.orderDate || f.order_date, delivery_date: po.arrivalDate || f.delivery_date, po_no: po.po || f.po_no, supplier: hit || v || f.supplier, currency: po.currency === 'HKD' || po.currency === 'MOP' ? po.currency : f.currency, item_code: l.code || f.item_code, qty: l.qty ?? f.qty, unit: l.unit || f.unit, price: l.price ?? f.price, description: l.desc || f.description })) }} />}
       {fo && createPortal(
         <div className="modal" style={{ zIndex: 60 }} onClick={e => { if (e.target === e.currentTarget) setFo(null) }}>
           <div className="sheet">
             <h2>{fo.id ? '修改購買紀錄' : '記錄購買'}：{product.name_zh}</h2>
+            <button type="button" className="co-btn" style={{ width: '100%', marginBottom: 10 }} onClick={() => setScan(true)}>📄 掃描單據自動填寫（試用）</button>
             <div className="bh-row2">
               <div className="f-row"><label>購買日期 *</label><input type="date" value={fo.order_date} onChange={e => setFo({ ...fo, order_date: e.target.value })} /></div>
               <div className="f-row"><label>數量</label><input inputMode="decimal" value={fo.qty} onChange={e => setFo({ ...fo, qty: e.target.value })} autoFocus /></div>
