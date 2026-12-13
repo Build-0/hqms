@@ -60,7 +60,7 @@ export default function DamageQuotes({ edit, who }) {
         <input className="search-inp" placeholder="搜尋資產／部門／備註" value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <div className="fstk"><div className="df-grid3">
-        <div className="f-row"><label>三間酒店</label><select value={htl} onChange={e => setHtl(e.target.value)}><option value="">全部</option>{['H1', 'H2', 'H3'].map(h => <option key={h} value={h}>{h}（{items.filter(i => i.hotel === h || i.hotel === 'ALL').length}）</option>)}</select></div>
+        <div className="f-row"><label>酒店</label><select value={htl} onChange={e => setHtl(e.target.value)}><option value="">全部</option>{['H1', 'H2', 'H3'].map(h => <option key={h} value={h}>{h}（{items.filter(i => i.hotel === h || i.hotel === 'ALL').length}）</option>)}<option value="ALL">ALL（通用）（{items.filter(i => i.hotel === 'ALL').length}）</option></select></div>
         <div className="f-row"><label>分類</label><select value={grp} onChange={e => setGrp(e.target.value)}><option value="">全部（{items.length}）</option>{grps.map(g => <option key={g} value={g}>{g}（{items.filter(i => i.grp === g).length}）</option>)}</select></div>
       </div></div>
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
