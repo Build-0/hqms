@@ -47,7 +47,7 @@ export default function DamageQuotes({ edit, who }) {
   }
   const blank = () => ({ id: null, grp: grp || '', hotel: htl === 'NONE' ? '' : htl || '', name: '', dept: '', price: '', cur: 'MOP', quote_date: todayStr(), notes: '', photos: [] })
   const reportData = () => ({
-    filterText: [htl === 'NONE' ? '未分' : htl, grp].filter(Boolean).join(' · ') || '全部',
+    filterText: [htl === 'NONE' ? '未分類' : htl, grp].filter(Boolean).join(' · ') || '全部',
     cols: ['資產／物品', '酒店', '分類', '報價部門', '報價', '報價日期', '備註'],
     groups: [{ name: '固定資產破損報價', rows: list.map(i => ({ cells: [i.name || '—', i.hotel || '—', i.grp || '—', i.dept || '—', money(i.price, i.cur), dateTxt(i.quote_date), i.notes || '—'] })) }],
   })
@@ -60,7 +60,7 @@ export default function DamageQuotes({ edit, who }) {
         <input className="search-inp" placeholder="搜尋資產／部門／備註" value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <div className="fstk"><div className="df-grid3">
-        <div className="f-row"><label>酒店</label><select value={htl} onChange={e => setHtl(e.target.value)}><option value="">全部</option>{['H1', 'H2', 'H3'].map(h => <option key={h} value={h}>{h}（{items.filter(i => i.hotel === h || i.hotel === 'ALL').length}）</option>)}<option value="ALL">ALL（通用）（{items.filter(i => i.hotel === 'ALL').length}）</option><option value="NONE">未分（{items.filter(i => !i.hotel).length}）</option></select></div>
+        <div className="f-row"><label>酒店</label><select value={htl} onChange={e => setHtl(e.target.value)}><option value="">全部</option>{['H1', 'H2', 'H3'].map(h => <option key={h} value={h}>{h}（{items.filter(i => i.hotel === h || i.hotel === 'ALL').length}）</option>)}<option value="ALL">ALL（通用）（{items.filter(i => i.hotel === 'ALL').length}）</option><option value="NONE">未分類（{items.filter(i => !i.hotel).length}）</option></select></div>
         <div className="f-row"><label>分類</label><select value={grp} onChange={e => setGrp(e.target.value)}><option value="">全部（{items.length}）</option>{grps.map(g => <option key={g} value={g}>{g}（{items.filter(i => i.grp === g).length}）</option>)}</select></div>
       </div></div>
       {err && <div className="card" style={{ borderColor: 'var(--red)' }}><p style={{ fontSize: 13, lineHeight: 1.7 }}>讀取失敗：{err}</p></div>}
@@ -85,7 +85,7 @@ export default function DamageQuotes({ edit, who }) {
           <div className="sheet">
             <div className="sheet-hd"><h2>{sheet.id ? (sheet.name || '編輯報價') : '新增破損報價'}</h2><span className="sheet-hd-acts"><button className="mini" onClick={() => setSheet(null)}>取消</button><button className="mini pri" onClick={save}>儲存</button></span></div>
             <div className="f-row"><label>資產／物品名稱</label><input value={sheet.name} onChange={e => setSheet({ ...sheet, name: e.target.value })} placeholder="例：房間鏡（浴室大鏡）、55 吋電視" /></div>
-            <div className="f-row"><label>酒店</label><div className="seg" style={{ margin: 0 }}>{[['', '未分'], ['H1', 'H1'], ['H2', 'H2'], ['H3', 'H3'], ['ALL', 'ALL（通用）']].map(([h, t]) => <button key={h} className={(sheet.hotel || '') === h ? 'on' : ''} onClick={() => setSheet({ ...sheet, hotel: h })}>{t}</button>)}</div></div>
+            <div className="f-row"><label>酒店</label><div className="seg" style={{ margin: 0 }}>{[['', '未分類'], ['H1', 'H1'], ['H2', 'H2'], ['H3', 'H3'], ['ALL', 'ALL（通用）']].map(([h, t]) => <button key={h} className={(sheet.hotel || '') === h ? 'on' : ''} onClick={() => setSheet({ ...sheet, hotel: h })}>{t}</button>)}</div></div>
             <div className="f-row"><label>分類</label>
               <input list="dq-grp" value={sheet.grp} onChange={e => setSheet({ ...sheet, grp: e.target.value })} placeholder="例：鏡／玻璃" />
               <datalist id="dq-grp">{[...new Set([...GRP_HINT, ...items.map(i => i.grp).filter(Boolean)])].map(x => <option key={x} value={x} />)}</datalist></div>
