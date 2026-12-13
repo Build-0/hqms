@@ -92,7 +92,11 @@ export default function ChemOrders({ product, edit }) {
   }
   const rest = last ? ord.filter(o => o.id !== last.id) : ord      // 最近一次已喺「最近一次購買」顯示，下面只列較早嘅
   const shown = all ? rest : rest.slice(0, 5)
-  const lastCode = last ? (last.item_code || (sup.find(x => x.supplier === last.supplier) || {}).item_code || '') : ''   // 購買時冇填編號就用供應商清單入面嘅
+  // 「最近一次購買」只顯示每次都不同嘅資料；供應商、Item code、描述同「常用供應商」一樣時唔重複顯示
+  const lastSup = last ? sup.find(x => x.supplier === last.supplier) : null
+  const showSup = !!last && !(lastSup && sup.length === 1)
+  const showCode = !!(last && last.item_code && (!lastSup || last.item_code !== lastSup.item_code))
+  const showDesc = !!(last && last.description && (!lastSup || last.description !== lastSup.description))
   const supTxt = o => (o.supplier ? (sup.length === 1 && sup[0].supplier === o.supplier ? '' : o.supplier) : '未記供應商')   // 只得一個供應商時唔重複寫名
 
   const kv = (k, v, wide) => <div className={'co-kv' + (wide ? ' wide' : '')}><span>{k}</span><b>{v || '—'}</b></div>
@@ -105,11 +109,12 @@ export default function ChemOrders({ product, edit }) {
           <div className="co-grid">
             {kv('日期', dTxt(last.order_date))}
             {kv('數量', last.qty != null ? money(last.qty) + (last.unit ? ' ' + last.unit : '') : '')}
-            {kv('供應商', last.supplier || '未記供應商', true)}
-            {kv('Item code', lastCode)}
+            {showSup ? kv('供應商', last.supplier || '未記供應商', true) : null}
+            {last.price != null ? kv('單價', (last.currency || 'HKD') + ' ' + money(last.price)) : null}
             {last.po_no ? kv('PO', last.po_no) : null}
             {last.delivery_date ? kv('到貨日期', dTxt(last.delivery_date)) : null}
-            {last.description ? kv('描述', last.description, true) : null}
+            {showCode ? kv('Item code', last.item_code) : null}
+            {showDesc ? kv('描述', last.description, true) : null}
           </div>
         ) : <div className="co-empty">尚無購買紀錄</div>}
       </div>
