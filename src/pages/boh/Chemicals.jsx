@@ -120,7 +120,7 @@ export default function Chemicals({ d, edit, reload, init, reg }) {
               <option value="all">{`全部 ${d.products.filter(active).length}`}</option>
               {lowN > 0 && <option value="low">{`🛒 補貨 ${lowN}`}</option>}
               {expSet.size > 0 && <option value="exp">{`⚠ 臨期 ${expSet.size}`}</option>}
-              {offN > 0 && <option value="off">{`停用 ${offN}`}</option>}
+              {offN > 0 && <option value="off">{`⛔ 停用 ${offN}`}</option>}
               {poN > 0 && <option value="po">{`🧾 有購買紀錄 ${poN}`}</option>}
               {poN > 0 && <option value="nopo">{`📭 沒有購買紀錄 ${d.products.filter(active).length - poN}`}</option>}
             </select>
