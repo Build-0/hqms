@@ -12,10 +12,10 @@ const dTxt = d => (d ? dmy(d) : '—')
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('已複製 ' + t) } catch { toast('複製失敗，請手動抄：' + t) } }
 
 // 供應商附件（報價單、目錄、SDS、相片、PDF／Excel），撳加即時儲存
-function SupAttach({ s, edit, onChanged }) {
+export function SupAttach({ s, edit, onChanged, table = 'product_suppliers' }) {
   const [busy, setBusy] = useState(false)
   const list = s.attachments || []
-  async function save(next) { await api.dbUpdate('product_suppliers', s.id, { attachments: next }); onChanged() }
+  async function save(next) { await api.dbUpdate(table, s.id, { attachments: next }); onChanged() }
   async function add(files) {
     setBusy(true)
     try {
